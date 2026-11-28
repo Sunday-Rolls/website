@@ -210,4 +210,73 @@ describe('HomePage', () => {
       document.querySelector('source[type="image/webp"]')?.getAttribute('srcset'),
     ).toContain('/assets/home/videos/hero-poster-960.webp 960w')
   })
+
+  describe('home-cover-carousel', () => {
+    function bootCarousel(assignments: Record<string, string>, tracked: string[]) {
+      window.__SR_EXP__ = { vid: 'AbCdEfGhIjKlMnOpQrStUv', assignments, tracked, bot: false }
+      bootExperiments({ search: '', fetchConfig: false })
+    }
+
+    it('while it is a draft, leaves the running home-banner test exactly as it was', () => {
+      bootCarousel({ 'home-banner': 'b' }, ['home-banner'])
+      renderWithRouter(<HomePage />)
+
+      expect(screen.getByRole('heading', { level: 2, name: homeContent.featured.title })).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { level: 2, name: /headcover profiles/i })).toBeNull()
+      expect(experimentString()).toBe('home-banner:b')
+    })
+
+    it('shows the Headcover Profiles lineup for arm b, Retro Roller first, and every profile opens from its tab', async () => {
+      bootCarousel({ 'home-banner': 'b', 'home-cover-carousel': 'b' }, ['home-cover-carousel'])
+      renderWithRouter(<HomePage />)
+
+      const heading = await screen.findByRole('heading', { level: 2, name: /headcover profiles/i })
+      expect(experimentString()).toBe('home-cover-carousel:b')
+      const carousel = heading.closest('section') as HTMLElement
+
+      const tabs = within(carousel).getByRole('group', { name: /headcover profiles/i })
+      const tabButtons = within(tabs).getAllByRole('button')
+      expect(tabButtons).toHaveLength(10)
+      expect(tabButtons[0]).toHaveTextContent(/retro roller/i)
+      expect(tabButtons[0]).toHaveAttribute('aria-current', 'true')
+
+      // The Retro Roller is the first slide.
+      expect(await within(carousel).findByRole('heading', { level: 2, name: homeContent.featured.title })).toBeInTheDocument()
+
+      // Every profile renders its own spotlight when its tab is picked.
+      const headings: Array<[string, RegExp]> = [
+        ['Sunday Stripes', /closer to the coast/i],
+        ['Breakfast Roller', /breakfast before\s*birdies/i],
+        ['Flagstick Fuel', /pick your flavor/i],
+        ['Birdie Machine', /missing birdies/i],
+        ['Sunny Side Up', /fresh off\s*the griddle/i],
+        ['The Corduroy', /the sunday classic/i],
+        ['Coin Collector', /level up your bag/i],
+        ['The Doodle', /little monsters/i],
+        ['Morning Dew', /fresh dew/i],
+      ]
+      for (const [name, title] of headings) {
+        await userEvent.click(within(tabs).getByRole('button', { name: new RegExp(name, 'i') }))
+        expect(within(tabs).getByRole('button', { name: new RegExp(name, 'i') })).toHaveAttribute('aria-current', 'true')
+        const slide = carousel.querySelector(`[aria-label$=": ${name}"]`) as HTMLElement
+        expect(await within(slide).findByRole('heading', { level: 2, name: title, hidden: true })).toBeInTheDocument()
+      }
+      expect(within(carousel).getByText(/\/ 10/)).toBeInTheDocument()
+    })
+
+    it('moves between profiles with the arrow buttons', async () => {
+      bootCarousel({ 'home-cover-carousel': 'b' }, ['home-cover-carousel'])
+      renderWithRouter(<HomePage />)
+      const heading = await screen.findByRole('heading', { level: 2, name: /headcover profiles/i })
+      const carousel = heading.closest('section') as HTMLElement
+
+      const prev = within(carousel).getByRole('button', { name: /previous headcover profile/i })
+      const next = within(carousel).getByRole('button', { name: /next headcover profile/i })
+      expect(prev).toBeDisabled()
+      await userEvent.click(next)
+      const tabs = within(carousel).getByRole('group', { name: /headcover profiles/i })
+      expect(within(tabs).getByRole('button', { name: /sunday stripes/i })).toHaveAttribute('aria-current', 'true')
+      expect(prev).toBeEnabled()
+    })
+  })
 })
