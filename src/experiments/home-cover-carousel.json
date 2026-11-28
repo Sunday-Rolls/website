@@ -1,0 +1,14 @@
+{
+  "$schema": "./schema.json",
+  "key": "home-cover-carousel",
+  "name": "Headcover Profiles carousel on the home page",
+  "hypothesis": "Replacing the single banner under the value strip with a swipeable Headcover Profiles carousel (Retro Roller first, then nine more cover spotlights, each with a direct shop link) gets more home-page visitors to add a cover to their cart than the home page without it. Per-profile views (profile_view) and per-banner CTA clicks show which designs pull. A draft for a future slot; control keeps whatever is in the banner slot when it starts.",
+  "variants": [
+    { "key": "control", "name": "Current home page", "weight": 50 },
+    { "key": "b", "name": "Headcover Profiles carousel", "weight": 50 }
+  ],
+  "primaryMetric": "add_to_cart",
+  "paths": ["/"],
+  "minVisitorsPerArm": 1000,
+  "minDays": 14
+}

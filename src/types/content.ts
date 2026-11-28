@@ -105,6 +105,175 @@ export interface HomeContent {
     }>
     cta: ContentLink
   }
+  /** Coastal Sunday Stripes banner (A/B test home-stripes-banner, arm b). */
+  stripes?: {
+    eyebrow?: string
+    title: string
+    subtitle?: string
+    lines: string[]
+    /** Short material callouts shown as a row under the copy. */
+    details?: string[]
+    /** Putter fits, each linking to its own product. */
+    fits: Array<{
+      label: string
+      note?: string
+      href: string
+      /** Square photo of the cover on the warm-sand backdrop (WebP), 1200px. */
+      image: string
+      /** Same photo at 720px for small screens. */
+      imageSmall?: string
+    }>
+    cta: { label: string }
+  }
+  /** Breakfast Roller banner (A/B test home-breakfast-banner, arm b). One fit only. */
+  breakfast?: {
+    eyebrow?: string
+    title: string
+    subtitle?: string
+    lines: string[]
+    /** Short material callouts shown as a row under the copy. */
+    details?: string[]
+    /** Starburst sticker text on the box front. */
+    badge?: string
+    fit: { label: string; note?: string }
+    href: string
+    /** Square photo of the cover on the warm-sand backdrop (WebP), 1200px. */
+    image: string
+    /** Same photo at 720px for small screens. */
+    imageSmall?: string
+    cta: { label: string }
+  }
+  /** Flagstick Fuel banner (A/B test home-fuel-banner, arm b). One fit only. */
+  fuel?: {
+    eyebrow?: string
+    /** The flavor-block strip on the cover, in order; each becomes a word of the headline and a flavor button. */
+    flavors: Array<{
+      label: string
+      /** CSS colour for the word, its drip and the glow when picked. */
+      color: string
+      /** One line shown when this flavor is picked. */
+      line?: string
+    }>
+    /** Rest of the headline after the flavor words. */
+    title: string
+    lines: string[]
+    /** Spec tiles: label above, value below. */
+    stats?: Array<{ label: string; value: string }>
+    href: string
+    /** Square photo of the cover on the warm-sand backdrop (WebP), 1200px. */
+    image: string
+    /** Same photo at 720px for small screens. */
+    imageSmall?: string
+    cta: { label: string }
+  }
+  /** Birdie Machine banner (A/B test home-mystery-banner, arm b). One fit only. */
+  mystery?: {
+    eyebrow?: string
+    /** Small line above the headline ("The Case of the"). */
+    kicker?: string
+    title: string
+    subtitle?: string
+    lines: string[]
+    /** Tab label on the case file. */
+    caseNumber?: string
+    /** Typed rows on the case file card. */
+    evidence?: Array<{ label: string; value: string }>
+    href: string
+    /** Square photo of the cover on the warm-sand backdrop (WebP). */
+    image: string
+    cta: { label: string }
+  }
+  /** Sunny Side Up diner banner, the second Sunny Side Up option (A/B test home-sunny-diner-banner, arm b). */
+  sunnyDiner?: {
+    eyebrow?: string
+    /** Headline, one entry per line. */
+    titleLines: string[]
+    subtitle?: string
+    lines: string[]
+    /** The order ticket clipped to the rail: order number, table, items and notes. */
+    ticket?: {
+      number?: string
+      table?: string
+      items?: string[]
+      notes?: Array<{ label: string; value: string }>
+    }
+    /** Text on the neon sign. */
+    neon?: string
+    href: string
+    /** Square photo of the cover on the warm-sand backdrop (WebP), 1000px. */
+    image: string
+    /** Same photo at 600px for small screens. */
+    imageSmall?: string
+    cta: { label: string }
+  }
+  /** Corduroy banner (A/B test home-corduroy-banner, arm b). */
+  corduroy?: {
+    eyebrow?: string
+    title: string
+    subtitle?: string
+    lines: string[]
+    /** Rows in the club register: label, gold dotted leader, value. */
+    register?: Array<{ label: string; value: string }>
+    /** Putter fits, each linking to its own product. */
+    fits: Array<{
+      label: string
+      note?: string
+      href: string
+      /** Square photo of the cover on the warm-sand backdrop (WebP), 1200px. */
+      image: string
+      /** Same photo at 720px for small screens. */
+      imageSmall?: string
+    }>
+    /** Name engraved on the brass plaque under the frame. */
+    plaque?: string
+    cta: { label: string }
+  }
+  /** Coin Collector banner (A/B test home-coin-banner, arm b). One fit only. */
+  coin?: {
+    eyebrow?: string
+    /** Drawn in the pixel font; also the heading's accessible text. */
+    title: string
+    subtitle?: string
+    lines: string[]
+    /** Rows in the "item stats" dialog box. */
+    stats?: Array<{ label: string; value: string }>
+    /** Coins to collect from the bonus block before the power-up moment. */
+    coinsForPowerUp?: number
+    href: string
+    /** Square photo of the cover on the warm-sand backdrop (WebP), 1200px. */
+    image: string
+    /** Same photo at 720px for small screens. */
+    imageSmall?: string
+    cta: { label: string }
+  }
+  /** Doodle banner (A/B test home-doodle-banner, arm b). One fit only. */
+  doodle?: {
+    eyebrow?: string
+    /** Headline, one entry per line (drawn as outlined bubble letters). */
+    titleLines: string[]
+    subtitle?: string
+    lines: string[]
+    /** Rows on the sketchbook "field notes" card. */
+    notes?: Array<{ label: string; value: string }>
+    href: string
+    /** Square photo of the cover on the warm-sand backdrop (WebP). */
+    image: string
+    cta: { label: string }
+  }
+  /** Morning Dew banner (A/B test home-dew-banner, arm b). One fit only. */
+  dew?: {
+    eyebrow?: string
+    /** Headline, one entry per line; the last line glows citrus. */
+    titleLines: string[]
+    subtitle?: string
+    lines: string[]
+    /** Rows on the tee-sheet card. */
+    teeSheet?: Array<{ label: string; value: string }>
+    href: string
+    /** Square photo of the cover on the warm-sand backdrop (WebP). */
+    image: string
+    cta: { label: string }
+  }
   productBlocks: HomeProductBlock[]
   socials?: {
     eyebrow?: string

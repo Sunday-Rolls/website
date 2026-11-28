@@ -79,6 +79,337 @@
       "href": "/products/retro-roller-grey"
     }
   },
+  "stripes": {
+    "eyebrow": "The Sunday Stripes",
+    "title": "A Little Closer to the Coast",
+    "subtitle": "Classic stripes. Coastal tones. Made for wherever the round takes you.",
+    "lines": [
+      "Soft blue seersucker, cream piping and our embroidered Skipper taking a well-earned break. A plush lining and magnetic closure keep your putter covered from the first tee to last light."
+    ],
+    "details": [
+      "Seersucker cotton",
+      "Embroidered Skipper",
+      "Magnetic closure"
+    ],
+    "fits": [
+      {
+        "label": "Center-shafted",
+        "note": "L.A.B. DF3 and putters like it",
+        "href": "/products/sunday-stripes",
+        "image": "/assets/home/stripes/sunday-stripes.webp",
+        "imageSmall": "/assets/home/stripes/sunday-stripes-720.webp"
+      },
+      {
+        "label": "Mallet",
+        "note": "Spider and heel-shafted mallets",
+        "href": "/products/mallet-sunday-stripes",
+        "image": "/assets/home/stripes/mallet-sunday-stripes.webp",
+        "imageSmall": "/assets/home/stripes/mallet-sunday-stripes-720.webp"
+      }
+    ],
+    "cta": {
+      "label": "Shop the Sunday Stripes"
+    }
+  },
+  "breakfast": {
+    "eyebrow": "The Breakfast Roller",
+    "title": "Breakfast Before Birdies",
+    "subtitle": "Rise early. Roll pure. Chase birdies all morning.",
+    "lines": [
+      "Our brightest cover, in a full serving of orange with the embroidered Sunday Rolls crew front and center. A plush velvet lining, reinforced stitching and a magnetic closure keep your putter fresh from the first tee time to the last putt."
+    ],
+    "details": [
+      "Velvet lining",
+      "Reinforced stitching",
+      "Magnetic closure"
+    ],
+    "badge": "Bogey Free Edition",
+    "fit": {
+      "label": "Center-shafted",
+      "note": "L.A.B. DF3 and putters like it"
+    },
+    "href": "/products/the-breakfast-roller",
+    "image": "/assets/home/breakfast/breakfast-roller.webp",
+    "imageSmall": "/assets/home/breakfast/breakfast-roller-720.webp",
+    "cta": {
+      "label": "Shop the Breakfast Roller"
+    }
+  },
+  "fuel": {
+    "eyebrow": "Flagstick Fuel",
+    "flavors": [
+      {
+        "label": "Par",
+        "color": "#e3242b",
+        "line": "Steady. Two putts, no drama."
+      },
+      {
+        "label": "Birdie",
+        "color": "#f4c20d",
+        "line": "The good stuff. One roll, one drop."
+      },
+      {
+        "label": "Bogey",
+        "color": "#f26b1d",
+        "line": "It happens. Shake it off on the next tee."
+      }
+    ],
+    "title": "Pick Your Flavor.",
+    "lines": [
+      "Deep green leather, an embroidered bolt and a flavor-block strip for every kind of scorecard. Plush velvet inside and a magnetic closure outside keep your putter protected and your momentum flowing all round long."
+    ],
+    "stats": [
+      {
+        "label": "Fit",
+        "value": "Center-shafted"
+      },
+      {
+        "label": "Made for",
+        "value": "L.A.B. DF3"
+      },
+      {
+        "label": "Lining",
+        "value": "Velvet"
+      },
+      {
+        "label": "Closure",
+        "value": "Magnetic"
+      }
+    ],
+    "href": "/products/flagstick-fuel",
+    "image": "/assets/home/fuel/flagstick-fuel.webp",
+    "imageSmall": "/assets/home/fuel/flagstick-fuel-720.webp",
+    "cta": {
+      "label": "Shop Flagstick Fuel"
+    }
+  },
+  "mystery": {
+    "eyebrow": "The Birdie Machine",
+    "kicker": "The Case of the",
+    "title": "Missing Birdies",
+    "subtitle": "Every round has a mystery. This one ends at the bottom of the cup.",
+    "lines": [
+      "Teal leather, lime piping and our embroidered Birdie Machine rolling out on the hunt. A plush velvet lining and magnetic closure keep your putter safe while the gang tracks down every last birdie."
+    ],
+    "caseNumber": "Case No. 18",
+    "evidence": [
+      {
+        "label": "Fit",
+        "value": "Center-shafted"
+      },
+      {
+        "label": "Made for",
+        "value": "L.A.B. DF3 and putters like it"
+      },
+      {
+        "label": "Lining",
+        "value": "Plush velvet"
+      },
+      {
+        "label": "Closure",
+        "value": "Magnetic"
+      }
+    ],
+    "href": "/products/the-birdie-machine",
+    "image": "/assets/home/mystery/birdie-machine.webp",
+    "cta": {
+      "label": "Shop the Birdie Machine"
+    }
+  },
+  "sunnyDiner": {
+    "eyebrow": "Short-order special",
+    "titleLines": [
+      "Fresh off",
+      "the griddle."
+    ],
+    "subtitle": "Cooked to order for the early tee time.",
+    "lines": [
+      "A clean cream cover with an embroidered fried egg and a little Sunday Rolls on the side, served hot for the L.A.B. OZ.1i and Mezz.1. Plush velvet inside, magnetic closure outside, no substitutions needed."
+    ],
+    "ticket": {
+      "number": "18",
+      "table": "Tee 1",
+      "items": [
+        "1 × Sunny Side Up putter cover"
+      ],
+      "notes": [
+        {
+          "label": "Fits",
+          "value": "L.A.B. OZ.1i & Mezz.1"
+        },
+        {
+          "label": "Shaft",
+          "value": "Center-shaft only (not HS)"
+        },
+        {
+          "label": "Lining",
+          "value": "Plush velvet"
+        },
+        {
+          "label": "Closure",
+          "value": "Magnetic"
+        }
+      ]
+    },
+    "neon": "Open early",
+    "href": "/products/sunny-side-up",
+    "image": "/assets/home/sunny-diner/sunny-side-up.webp",
+    "imageSmall": "/assets/home/sunny-diner/sunny-side-up-600.webp",
+    "cta": {
+      "label": "Shop Sunny Side Up"
+    }
+  },
+  "corduroy": {
+    "eyebrow": "Members' Selection",
+    "title": "The Sunday Classic",
+    "subtitle": "A classic for the greens.",
+    "lines": [
+      "Corduroy with the texture of your favorite throwback jacket, a sage suede stripe down the middle and our signature leather patch holding it all together. Plush velvet inside, a magnetic closure outside, and a bag that looks like it means business."
+    ],
+    "register": [
+      {
+        "label": "Fabric",
+        "value": "Corduroy"
+      },
+      {
+        "label": "Stripe",
+        "value": "Sage suede"
+      },
+      {
+        "label": "Patch",
+        "value": "Signature leather"
+      },
+      {
+        "label": "Lining",
+        "value": "Plush velvet"
+      },
+      {
+        "label": "Closure",
+        "value": "Magnetic"
+      }
+    ],
+    "fits": [
+      {
+        "label": "Center-shafted",
+        "note": "L.A.B. DF3 and center-shaft mallets",
+        "href": "/products/the-corduroy",
+        "image": "/assets/home/corduroy/corduroy.webp",
+        "imageSmall": "/assets/home/corduroy/corduroy-720.webp"
+      },
+      {
+        "label": "Mallet",
+        "note": "Spider and similar mallets",
+        "href": "/products/mallet-the-corduroy",
+        "image": "/assets/home/corduroy/mallet-corduroy.webp",
+        "imageSmall": "/assets/home/corduroy/mallet-corduroy-720.webp"
+      }
+    ],
+    "plaque": "The Corduroy",
+    "cta": {
+      "label": "Shop The Corduroy"
+    }
+  },
+  "coin": {
+    "eyebrow": "Player 1 · Press Start",
+    "title": "Level Up Your Bag",
+    "subtitle": "Hit the block. Grab the coins. Sink the putt.",
+    "lines": [
+      "The Coin Collector packs classic 8-bit charm into a premium cover: sky-blue leather, a Game Mode patch and our pixel golfer out on the course. Plush velvet inside and a magnetic closure outside keep you locked in from the first tee to the 18th green."
+    ],
+    "stats": [
+      {
+        "label": "Made for",
+        "value": "L.A.B. OZ.1i & Mezz.1"
+      },
+      {
+        "label": "Shaft",
+        "value": "Center only (not HS)"
+      },
+      {
+        "label": "Lining",
+        "value": "Plush velvet"
+      },
+      {
+        "label": "Closure",
+        "value": "Magnetic"
+      }
+    ],
+    "coinsForPowerUp": 5,
+    "href": "/products/coin-collector",
+    "image": "/assets/home/coin/coin-collector.webp",
+    "imageSmall": "/assets/home/coin/coin-collector-720.webp",
+    "cta": {
+      "label": "Shop the Coin Collector"
+    }
+  },
+  "doodle": {
+    "eyebrow": "The Doodle",
+    "titleLines": [
+      "Little Monsters.",
+      "Big Putts."
+    ],
+    "subtitle": "Drawn by one of our founders. Stitched for your bag.",
+    "lines": [
+      "A whole crowd of quirky, friendly little creatures in dense monochrome embroidery, packed edge to edge. Plush velvet inside and a magnetic closure outside keep your putter protected while they bring the personality."
+    ],
+    "notes": [
+      {
+        "label": "Made for",
+        "value": "L.A.B. DF3 (center-shafted)"
+      },
+      {
+        "label": "Artwork",
+        "value": "Drawn by a founder"
+      },
+      {
+        "label": "Lining",
+        "value": "Plush velvet"
+      },
+      {
+        "label": "Closure",
+        "value": "Magnetic"
+      }
+    ],
+    "href": "/products/the-doodle",
+    "image": "/assets/home/doodle/the-doodle.webp",
+    "cta": {
+      "label": "Shop The Doodle"
+    }
+  },
+  "dew": {
+    "eyebrow": "Morning Dew",
+    "titleLines": [
+      "First Tee.",
+      "Fresh Dew."
+    ],
+    "subtitle": "Start the round with a little extra fizz.",
+    "lines": [
+      "White and pine green, with our embroidered Morning Dew mark over a row of evergreens. Made for the dawn patrol: a plush velvet lining and magnetic closure keep your putter covered from the first tee to the last putt."
+    ],
+    "teeSheet": [
+      {
+        "label": "Tee time",
+        "value": "First light"
+      },
+      {
+        "label": "Made for",
+        "value": "L.A.B. DF3 (center-shafted)"
+      },
+      {
+        "label": "Lining",
+        "value": "Plush velvet"
+      },
+      {
+        "label": "Closure",
+        "value": "Magnetic"
+      }
+    ],
+    "href": "/products/morning-dew",
+    "image": "/assets/home/dew/morning-dew.webp",
+    "cta": {
+      "label": "Shop Morning Dew"
+    }
+  },
   "productBlocks": [
     {
       "id": "center-shafted",
