@@ -13,7 +13,14 @@ export interface CollectionContent {
   meta: { title: string; description: string }
   header: { title: string; subtitle: string }
   intro: string[]
+  /** Longer copy under the product grid; paragraphs may link with [label](/path). */
+  body?: CollectionBodySection[]
   faq: CollectionFaq[]
+}
+
+export interface CollectionBodySection {
+  heading: string
+  paragraphs: string[]
 }
 
 export const collections: CollectionContent[] = collectionsContent.collections

@@ -37,6 +37,11 @@ export const router = createBrowserRouter(
           lazy: async () => ({ Component: (await routeModules.product()).ProductPage }),
         },
         {
+          path: 'golf-gifts',
+          hydrateFallbackElement: <PageLoader label="Loading…" />,
+          lazy: async () => ({ Component: (await routeModules.gifts()).GiftGuidePage }),
+        },
+        {
           path: 'about',
           hydrateFallbackElement: <PageLoader label="Loading…" />,
           lazy: async () => ({ Component: (await routeModules.about()).AboutPage }),

@@ -1,7 +1,8 @@
 {
   "_docs": {
     "addSection": "Add { \"id\", \"title\", \"subtitle\", \"badge\"? } under sections. The id must match product.subcategory (center-shafted | mallet | oz-mezz) or product.category (towels | apparel). Sections render in this order; empty sections are hidden.",
-    "addProduct": "Add a product in product-catalog.json. Headcovers need a subcategory matching one of the putter sections. Towels use category \"towels\". Apparel uses category \"apparel\" with a \"sizes\" list matching the Shopify variant titles."
+    "addProduct": "Add a product in product-catalog.json. Headcovers need a subcategory matching one of the putter sections. Towels use category \"towels\". Apparel uses category \"apparel\" with a \"sizes\" list matching the Shopify variant titles.",
+    "intro": "Short paragraph under the shop header. Links are written [label](/path)."
   },
   "meta": {
     "title": "Shop Embroidered Putter Covers, Golf Towels & Apparel | Sunday Rolls Golf",
@@ -11,6 +12,7 @@
     "title": "Our Collection",
     "subtitle": "Timeless golf goods built for the walk."
   },
+  "intro": "Sunday Rolls Golf makes embroidered putter covers and waffle golf towels for golfers who like their bag to have some personality. Every putter cover is $80 and made for one putter shape, so start with your fit: [L.A.B. DF3 headcovers](/putter-covers/lab-df3) for the DF3, DF3i and other center-shafted mallets, [mallet putter covers for the TaylorMade Spider](/putter-covers/spider-mallet) and other heel-shafted mallets, or [L.A.B. Oz & Mezz putter covers](/putter-covers/lab-oz-mezz) for the Oz.1 and Mezz.1. Each one closes with a magnet over a soft velvet lining. Our [waffle golf towels](/shop?category=towels) come in solid and striped colors for $30, and [the SR Tee](/products/sr-tee-black) is $30. Shopping for someone else? Start with our [golf gift guide](/golf-gifts). Orders over $100 ship free.",
   "sections": [
     {
       "id": "towels",

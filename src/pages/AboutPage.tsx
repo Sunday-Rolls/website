@@ -22,9 +22,20 @@ export function AboutPage() {
       <Container className="py-section-y">
         <section className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
           <div className="space-y-6 lg:max-w-xl">
-            <h1 className="font-display text-page-title text-heritage-green">
-              {content.hero.title}
-            </h1>
+            {content.hero.heading ? (
+              <>
+                <h1 className="font-body text-label uppercase tracking-widest text-leather">
+                  {content.hero.heading}
+                </h1>
+                <p className="font-display text-page-title text-heritage-green">
+                  {content.hero.title}
+                </p>
+              </>
+            ) : (
+              <h1 className="font-display text-page-title text-heritage-green">
+                {content.hero.title}
+              </h1>
+            )}
 
             <div className="space-y-5 font-body text-body text-matte-black/80">
               {content.hero.lines.map((line) => (
