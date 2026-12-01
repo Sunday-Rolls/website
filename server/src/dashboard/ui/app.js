@@ -12,7 +12,7 @@ const ROUTES = [
   { name: 'etsy', label: 'Etsy', icon: 'package', group: 'MENU' },
   { name: 'funnel', label: 'Funnel', icon: 'filter', group: 'MENU' },
   { name: 'experiments', label: 'Experiments', icon: 'flask', group: 'MENU', ownRange: true },
-  { name: 'money', label: 'Money', icon: 'coins', group: 'MENU', ownRange: true },
+  { name: 'money', label: 'Income Statement', icon: 'coins', group: 'MENU', ownRange: true },
   { name: 'tools', label: 'Tools', icon: 'tool', group: 'OTHERS', ownRange: true },
 ]
 const DEFAULT_ROUTE = 'overview'
@@ -265,7 +265,7 @@ async function renderRoute() {
     else a.removeAttribute('aria-current')
   }
   $('#page-title').textContent = meta.label
-  // Money picks its own month/year and Tools has no range, so the global range bar is hidden there.
+  // Income Statement takes its months from the Reports sheet and Tools has no range, so the global range bar is hidden there.
   document.querySelector('.content-bar').hidden = Boolean(meta.ownRange)
   document.title = `${meta.label} · Sunday Rolls Analytics`
   closeDrawer()

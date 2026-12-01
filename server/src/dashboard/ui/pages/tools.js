@@ -548,7 +548,7 @@ export async function render(root, ctx) {
             externalId: String(fd.get('externalId') || '').trim() || undefined,
           }),
         })
-        setStatus(status, `Saved ${plural(data?.rows ?? 1, 'sale')}. It’s on the Money page now.`, 'ok')
+        setStatus(status, `Saved ${plural(data?.rows ?? 1, 'sale')}. It’s on the Sales page now.`, 'ok')
         form.reset()
         await reloadManual()
       } catch (err) {

@@ -17,6 +17,7 @@ import {
 import { buildDataAudit } from '../analytics/data-audit.js'
 import { extractDriveFileId, listDriveWorkbooks } from '../analytics/drive.js'
 import { buildEtsyView } from '../analytics/etsy-view.js'
+import { loadIncomeStatement } from '../analytics/income-statement.js'
 import { loadGa4CredentialsFromEnv, syncGa4ToStore } from '../analytics/ga4-sync.js'
 import { googleAdsMissingEnv } from '../analytics/google-ads.js'
 import { buildGoogleAdsView } from '../analytics/google-ads-view.js'
@@ -418,6 +419,16 @@ export function createDashboardRoutes(deps: DashboardDeps) {
       ok: true,
       data: buildPnL({ year, month, orders, expenses, cashForecast, today: storeDateOf(new Date()) }),
     })
+  })
+
+  app.get('/api/income-statement', async (c) => {
+    const user = await currentUser(c, store)
+    if (!user) return c.json({ ok: false, error: 'Unauthorized' }, 401)
+    try {
+      return c.json({ ok: true, data: await loadIncomeStatement() })
+    } catch (error) {
+      return c.json({ ok: false, error: error instanceof Error ? error.message : 'Could not read the Reports sheet' }, 502)
+    }
   })
 
   app.get('/api/roas', async (c) => {
