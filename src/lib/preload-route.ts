@@ -5,6 +5,7 @@ const pageLoaders = {
   shop: () => import('@/pages/ShopPage'),
   collection: () => import('@/pages/CollectionPage'),
   product: () => import('@/pages/ProductPage'),
+  gifts: () => import('@/pages/GiftGuidePage'),
   about: () => import('@/pages/AboutPage'),
   contact: () => import('@/pages/ContactPage'),
   cart: () => import('@/pages/CartPage'),
@@ -45,6 +46,7 @@ export const routeModules = {
   shop: withStaleChunkReload(pageLoaders.shop),
   collection: withStaleChunkReload(pageLoaders.collection),
   product: withStaleChunkReload(pageLoaders.product),
+  gifts: withStaleChunkReload(pageLoaders.gifts),
   about: withStaleChunkReload(pageLoaders.about),
   contact: withStaleChunkReload(pageLoaders.contact),
   cart: withStaleChunkReload(pageLoaders.cart),
@@ -74,6 +76,11 @@ export function prefetchDestination(to: string) {
 
   if (path.startsWith('/putter-covers/')) {
     void pageLoaders.collection()
+    return
+  }
+
+  if (path === '/golf-gifts') {
+    void pageLoaders.gifts()
     return
   }
 

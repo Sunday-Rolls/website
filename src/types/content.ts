@@ -172,6 +172,8 @@ export interface ShopContent {
     title: string
     subtitle: string
   }
+  /** Paragraph under the header; links are written [label](/path). */
+  intro?: string
   sections: ShopSection[]
   emptyState: {
     title: string
@@ -255,6 +257,8 @@ export interface ProductContent {
 export interface AboutContent {
   meta: PageMeta
   hero: {
+    /** The page's H1 ("About Sunday Rolls Golf"); `title` then shows as the large tagline. */
+    heading?: string
     title: string
     eyebrow?: string
     lines: string[]
@@ -288,6 +292,8 @@ export interface ContactContent {
   meta: PageMeta
   header: {
     title: string
+    /** Short brand paragraph under the subtitle. */
+    intro?: string
     subtitle: string
   }
   form: {

@@ -12,10 +12,13 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  breadcrumbJsonLd,
   productDisplayName,
   productFitLabel,
   productMetaDescription,
   productSeoTitle,
+  splitInlineLinks,
+  stripInlineLinks,
 } from '../src/lib/product-seo.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -23,14 +26,33 @@ const distDir = join(root, 'dist')
 const catalogPath = join(root, 'src/data/product-catalog.json')
 const collectionsPath = join(root, 'src/content/pages/collections.json')
 
-const STATIC_ROUTES = ['shop', 'about', 'contact', 'cart', 'order/thank-you', 'privacy']
+/** Brand name for structured data (site.json's brand.name is the short "Sunday Rolls"). */
+const BRAND_NAME = 'Sunday Rolls Golf'
+
+const STATIC_ROUTES = ['shop', 'golf-gifts', 'about', 'contact', 'cart', 'order/thank-you', 'privacy']
 /** Routes worth indexing; cart and thank-you are per-visitor, privacy is unlinked and noindex. */
-const SITEMAP_ROUTES = ['shop', 'about', 'contact']
+const SITEMAP_ROUTES = ['shop', 'golf-gifts', 'about', 'contact']
+
+async function readJson(relativePath) {
+  try {
+    return JSON.parse(await readFile(join(root, relativePath), 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+// Titles and descriptions for these pages come from their content files, so the
+// raw HTML and the rendered page can't drift apart.
+const aboutContent = await readJson('src/content/pages/about.json')
+const contactContent = await readJson('src/content/pages/contact.json')
+const shopPageContent = await readJson('src/content/pages/shop.json')
+const giftGuideContent = await readJson('src/content/pages/gift-guide.json')
 
 const ROUTE_META = {
   shop: {
-    title: 'Shop Embroidered Putter Covers & Golf Towels | Sunday Rolls Golf',
+    title: shopPageContent?.meta.title ?? 'Shop Embroidered Putter Covers & Golf Towels | Sunday Rolls Golf',
     description:
+      shopPageContent?.meta.description ??
       'Embroidered putter covers for L.A.B. DF3, Oz, Mezz and TaylorMade Spider putters, plus waffle golf towels. Designed in the USA.',
     preload: [
       {
@@ -41,14 +63,17 @@ const ROUTE_META = {
       },
     ],
   },
+  'golf-gifts': {
+    title: giftGuideContent?.meta.title,
+    description: giftGuideContent?.meta.description,
+  },
   about: {
-    title: 'Our Story — Sunday Rolls',
-    description:
-      'Built by friends, for the good times. Premium golf goods with timeless style and modern performance.',
+    title: aboutContent?.meta.title ?? 'About Sunday Rolls Golf',
+    description: aboutContent?.meta.description,
   },
   contact: {
-    title: 'Contact Us — Sunday Rolls',
-    description: 'Get in touch with the Sunday Rolls crew.',
+    title: contactContent?.meta.title ?? 'Contact Sunday Rolls Golf',
+    description: contactContent?.meta.description,
   },
   cart: {
     title: 'Your Cart — Sunday Rolls',
@@ -94,6 +119,32 @@ function displayProductSrcSet(imagePath, base) {
   return [480, 640, 800]
     .map((width) => `${withBase(`assets/products/w${width}/${file}.webp`, base)} ${width}w`)
     .join(', ')
+}
+
+/** "/shop?category=towels" → "<base>/shop/?category=towels", matching src/lib/site-path.ts. */
+function hrefFor(path, base) {
+  const [withoutHash, hash] = path.split('#')
+  const [pathname, query] = withoutHash.split('?')
+  const clean = pathname.replace(/^\/+/, '')
+  const slashed = clean ? withTrailingSlash(clean) : ''
+  return withBase(slashed, base) + (query ? `?${query}` : '') + (hash ? `#${hash}` : '')
+}
+
+/** A content paragraph with [label](/path) links as HTML. */
+function linkedHtml(text, base) {
+  return splitInlineLinks(text)
+    .map((part) =>
+      part.href
+        ? `<a href="${escapeHtml(hrefFor(part.href, base))}">${escapeHtml(part.text)}</a>`
+        : escapeHtml(part.text),
+    )
+    .join('')
+}
+
+function jsonLdScript(data, id) {
+  // Keep "</script>" in copy from closing the tag early.
+  const json = JSON.stringify(data).replace(/</g, '\\u003c')
+  return `<script type="application/ld+json"${id ? ` id="${id}"` : ''}>${json}</script>`
 }
 
 function escapeHtml(value) {
@@ -198,6 +249,7 @@ const SITE_NAV_LINKS = [
   ['putter-covers/lab-df3/', 'L.A.B. DF3 Putter Covers'],
   ['putter-covers/spider-mallet/', 'Spider & Mallet Putter Covers'],
   ['putter-covers/lab-oz-mezz/', 'L.A.B. Oz & Mezz Putter Covers'],
+  ['golf-gifts/', 'Golf Gift Guide'],
   ['about/', 'About'],
   ['contact/', 'Contact & Returns'],
 ]
@@ -243,6 +295,13 @@ function productFitPrerender(product, collections, base) {
   )
 }
 
+/** The shell's H1: a hand-written seoTitle without the brand suffix, else "Name — Fit". */
+function productHeading(product, name, fit) {
+  if (product.seoTitle) return product.seoTitle.replace(/\s*\|\s*Sunday Rolls Golf$/, '')
+  if (product.category === 'towels') return `${name.replace(/^golf towel\s*/i, '')} ${fit}`
+  return `${name} — ${fit}`
+}
+
 function productPrerender(product, base, collections = []) {
   const name = productDisplayName(product.title)
   const fit = productFitLabel(product)
@@ -253,23 +312,32 @@ function productPrerender(product, base, collections = []) {
   const size = product.dimensionsDisplay ? `<p>Size: ${escapeHtml(product.dimensionsDisplay)}</p>` : ''
   return prerenderBlock(
     `<main><nav><a href="${withBase('', base)}">Sunday Rolls Golf</a> / <a href="${withBase('shop/', base)}">Shop</a></nav>` +
-      `<h1>${escapeHtml(name)} — ${escapeHtml(fit)}</h1>` +
+      `<h1>${escapeHtml(productHeading(product, name, fit))}</h1>` +
       `<p>By Sunday Rolls Golf</p>${price}` +
       (product.description ? `<p>${escapeHtml(product.description)}</p>` : '') +
       (features ? `<ul>${features}</ul>` : '') +
       size +
+      (product.details?.paragraphs?.length
+        ? `<section><h2>${escapeHtml(product.details.heading)}</h2>${product.details.paragraphs
+            .map((paragraph) => `<p>${linkedHtml(paragraph, base)}</p>`)
+            .join('')}</section>`
+        : '') +
       productFitPrerender(product, collections, base) +
       `</main>`,
   )
 }
 
-/** Same shape as src/lib/product-structured-data.ts; the app replaces it (same id) with live price and stock. */
+/**
+ * Same shape as src/lib/product-structured-data.ts; the app replaces it (same id) with live price and stock.
+ * The HTML can't know live stock, so a published catalog product is listed InStock unless the
+ * catalog sets "available": false.
+ */
 function productJsonLd(product, pageUrl, imageUrl) {
   const data = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.title,
-    brand: { '@type': 'Brand', name: 'Sunday Rolls' },
+    brand: { '@type': 'Brand', name: BRAND_NAME },
     category:
       product.category === 'towels'
         ? 'Golf Towels'
@@ -278,6 +346,7 @@ function productJsonLd(product, pageUrl, imageUrl) {
           : 'Golf Putter Headcovers',
   }
   if (pageUrl) data.url = pageUrl
+  if (product.sku) data.sku = product.sku
   if (product.description) data.description = product.description
   if (imageUrl) data.image = [imageUrl]
   const price = Number(product.price)
@@ -287,12 +356,28 @@ function productJsonLd(product, pageUrl, imageUrl) {
       ...(pageUrl ? { url: pageUrl } : {}),
       price: price.toFixed(2),
       priceCurrency: 'USD',
+      availability:
+        product.available === false ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/NewCondition',
     }
   }
-  // Keep "</script>" in descriptions from closing the tag early.
-  const json = JSON.stringify(data).replace(/</g, '\\u003c')
-  return `<script type="application/ld+json" id="product-jsonld">${json}</script>`
+  return jsonLdScript(data, 'product-jsonld')
+}
+
+/** BreadcrumbList for the shell; `trail` is [name, path] pairs after Home. Needs an absolute origin. */
+function breadcrumbScript(siteOrigin, base, trail) {
+  if (!siteOrigin) return []
+  const url = (path) => `${siteOrigin}${hrefFor(path, base)}`
+  return [jsonLdScript(breadcrumbJsonLd([['Home', url('/')], ...trail.map(([name, path]) => [name, url(path)])]))]
+}
+
+function productBreadcrumbTrail(product, collections) {
+  const collection = collections.find((item) => item.sectionId === product.subcategory)
+  const parent = collection
+    ? [collection.header.title, `/putter-covers/${collection.slug}`]
+    : ['Shop', '/shop']
+  const name = productDisplayName(product.title)
+  return [parent, [productHeading(product, name, productFitLabel(product)), `/products/${product.handle}`]]
 }
 
 function collectionPrerender(collection, products, others, base) {
@@ -307,6 +392,13 @@ function collectionPrerender(collection, products, others, base) {
       `<h1>${escapeHtml(collection.header.title)}</h1><p>${escapeHtml(collection.header.subtitle)}</p>` +
       collection.intro.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('') +
       `<ul>${productLinks(products, base)}</ul>` +
+      (collection.body ?? [])
+        .map(
+          (section) =>
+            `<h2>${escapeHtml(section.heading)}</h2>` +
+            section.paragraphs.map((paragraph) => `<p>${linkedHtml(paragraph, base)}</p>`).join(''),
+        )
+        .join('') +
       `<h2>Questions about fit</h2>${faq}` +
       `<h2>Other fits</h2><ul>${otherLinks}</ul></main>`,
   )
@@ -368,11 +460,81 @@ function llmsTxt({ siteOrigin, base, collections, products }) {
     '',
     '## About',
     `- [Shop all products](${url('shop')})`,
+    `- [Golf gift guide: gifts under $100](${url('golf-gifts')})`,
     `- [About Sunday Rolls Golf](${url('about')})`,
     `- [Contact and return policy](${url('contact')})`,
     '',
   ]
   return lines.join('\n')
+}
+
+function contactPrerender(content) {
+  const policy = content.returnPolicy
+  return (
+    `<main><h1>${escapeHtml(content.header.title)}</h1><p>${escapeHtml(content.header.subtitle)}</p>` +
+    (content.header.intro ? `<p>${escapeHtml(content.header.intro)}</p>` : '') +
+    `<p>Email: <a href="mailto:${escapeHtml(content.sidebar.email.value)}">${escapeHtml(content.sidebar.email.value)}</a></p>` +
+    `<p>Phone: ${escapeHtml(content.sidebar.phone.value)}</p>` +
+    (policy
+      ? `<section id="${escapeHtml(policy.id)}"><h2>${escapeHtml(policy.title)}</h2>` +
+        `<p>${escapeHtml(policy.shipToLabel)}: ${escapeHtml(policy.address)}</p>` +
+        policy.body.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('') +
+        `</section>`
+      : '') +
+    `</main>`
+  )
+}
+
+function giftGuidePrerender(content, products, base) {
+  const byHandle = new Map(products.map((product) => [product.handle, product]))
+  const sections = content.sections
+    .map((section) => {
+      const items = (section.products ?? [])
+        .map((handle) => byHandle.get(handle))
+        .filter(Boolean)
+        .map(
+          (product) =>
+            `<li><a href="${withBase(`products/${product.handle}/`, base)}">${escapeHtml(productDisplayName(product.title))}</a> — $${escapeHtml(product.price)}</li>`,
+        )
+        .join('')
+      return (
+        `<section><h2>${escapeHtml(section.heading)}</h2>` +
+        section.paragraphs.map((paragraph) => `<p>${linkedHtml(paragraph, base)}</p>`).join('') +
+        (items ? `<ul>${items}</ul>` : '') +
+        `</section>`
+      )
+    })
+    .join('')
+  const faq = content.faq
+    .map((item) => `<h3>${escapeHtml(item.question)}</h3><p>${escapeHtml(item.answer)}</p>`)
+    .join('')
+  return (
+    `<main><nav><a href="${withBase('', base)}">Sunday Rolls Golf</a> / <a href="${withBase('shop/', base)}">Shop</a></nav>` +
+    `<h1>${escapeHtml(content.header.title)}</h1><p>${escapeHtml(content.header.subtitle)}</p>` +
+    content.intro.map((paragraph) => `<p>${linkedHtml(paragraph, base)}</p>`).join('') +
+    sections +
+    `<h2>Gift questions</h2>${faq}</main>`
+  )
+}
+
+/** Structured data for the plain routes: breadcrumbs, plus the gift guide's FAQ. */
+function staticRouteJsonLd(route, siteOrigin, base) {
+  if (route === 'golf-gifts' && giftGuideContent) {
+    return [
+      jsonLdScript({
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: giftGuideContent.faq.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: { '@type': 'Answer', text: stripInlineLinks(item.answer) },
+        })),
+      }),
+      ...breadcrumbScript(siteOrigin, base, [['Golf Gift Guide', '/golf-gifts']]),
+    ]
+  }
+  const names = { shop: 'Shop', about: 'About', contact: 'Contact' }
+  return names[route] ? breadcrumbScript(siteOrigin, base, [[names[route], `/${route}`]]) : []
 }
 
 function baseFromHtml(html) {
@@ -399,6 +561,7 @@ async function writeShell(relativePath, html) {
 
 const ROUTE_CHUNKS = {
   shop: 'src/pages/ShopPage.tsx',
+  'golf-gifts': 'src/pages/GiftGuidePage.tsx',
   about: 'src/pages/AboutPage.tsx',
   contact: 'src/pages/ContactPage.tsx',
   cart: 'src/pages/CartPage.tsx',
@@ -484,7 +647,6 @@ function modulePreloadFor(sourceSuffix) {
       title: meta.title,
       description: meta.description,
       canonicalPath,
-      headExtra: meta.headExtra ?? [],
       body:
         route === 'privacy' && privacyContent
           ? prerenderBlock(
@@ -492,9 +654,27 @@ function modulePreloadFor(sourceSuffix) {
             )
           : route === 'shop'
           ? prerenderBlock(
-              `<main><h1>Shop Sunday Rolls Golf</h1><p>${escapeHtml(meta.description)}</p><ul>${productLinks(products, base)}</ul></main>`,
+              `<main><h1>Shop Sunday Rolls Golf</h1><p>${escapeHtml(meta.description)}</p>` +
+                (shopPageContent?.intro ? `<p>${linkedHtml(shopPageContent.intro, base)}</p>` : '') +
+                `<ul>${productLinks(products, base)}</ul></main>`,
             )
+          : route === 'golf-gifts' && giftGuideContent
+          ? prerenderBlock(giftGuidePrerender(giftGuideContent, products, base))
+          : route === 'about' && aboutContent
+          ? prerenderBlock(
+              `<main><h1>${escapeHtml(aboutContent.hero.heading ?? aboutContent.hero.title)}</h1>` +
+                (aboutContent.hero.heading ? `<p>${escapeHtml(aboutContent.hero.title)}</p>` : '') +
+                aboutContent.hero.lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('') +
+                `</main>`,
+            )
+          : route === 'contact' && contactContent
+          ? prerenderBlock(contactPrerender(contactContent))
+          : route === 'cart'
+          ? prerenderBlock('<main><h1>Your Cart</h1></main>')
+          : route === 'order/thank-you'
+          ? prerenderBlock('<main><h1>Thanks for your order</h1></main>')
           : prerenderBlock(),
+      headExtra: [...(meta.headExtra ?? []), ...staticRouteJsonLd(route, siteOrigin, base)],
       preload,
       modulePreload: modulePreloadFor(ROUTE_CHUNKS[route]),
     })
@@ -519,7 +699,10 @@ function modulePreloadFor(sourceSuffix) {
       canonicalPath,
       image: imageUrl,
       type: 'product',
-      headExtra: [productJsonLd(product, canonicalPath, imageUrl)],
+      headExtra: [
+        productJsonLd(product, canonicalPath, imageUrl),
+        ...breadcrumbScript(siteOrigin, base, productBreadcrumbTrail(product, collections)),
+      ],
       body: productPrerender(product, base, collections),
       preload: imageSrcSet
         ? [{ srcSet: imageSrcSet, sizes: '(min-width: 1024px) 50vw, 100vw', type: 'image/webp' }]
@@ -538,7 +721,13 @@ function modulePreloadFor(sourceSuffix) {
       description: collection.meta.description,
       canonicalPath,
       image: absoluteFrom(siteOrigin, base, collectionProducts[0]?.images?.[0]),
-      headExtra: collectionJsonLd(collection, collectionProducts, canonicalPath, siteOrigin, base),
+      headExtra: [
+        ...collectionJsonLd(collection, collectionProducts, canonicalPath, siteOrigin, base),
+        ...breadcrumbScript(siteOrigin, base, [
+          ['Shop', '/shop'],
+          [collection.header.title, `/putter-covers/${collection.slug}`],
+        ]),
+      ],
       body: collectionPrerender(
         collection,
         collectionProducts,
@@ -551,6 +740,7 @@ function modulePreloadFor(sourceSuffix) {
   }
 
   const homeChunk = modulePreloadFor('src/pages/HomePage.tsx')
+  const homeStoryLines = (await readJson('src/content/pages/home.json'))?.story?.lines ?? []
   {
     const homeHtml = await readFile(join(distDir, 'index.html'), 'utf8')
     await writeFile(
@@ -560,6 +750,8 @@ function modulePreloadFor(sourceSuffix) {
         body: prerenderBlock(
           `<main><h1>Sunday Rolls Golf — Embroidered Putter Covers &amp; Golf Towels</h1>` +
             `<p>Premium, vintage-inspired embroidered putter covers for L.A.B. DF3, L.A.B. Oz and Mezz, and TaylorMade Spider putters, plus waffle golf towels.</p>` +
+            (homeStoryLines.length ? homeStoryLines.map((line) => `<p>${escapeHtml(line)}</p>`).join('') : '') +
+            `<p><a href="${withBase('golf-gifts/', base)}">Golf gift guide: gifts under $100</a></p>` +
             `<p><a href="${withBase('shop/', base)}">Shop all products</a></p><ul>${collections.map((c) => `<li><a href="${withBase(`putter-covers/${c.slug}/`, base)}">${escapeHtml(c.header.title)}</a></li>`).join('')}</ul><ul>${productLinks(products, base)}</ul></main>`,
         ),
       }),

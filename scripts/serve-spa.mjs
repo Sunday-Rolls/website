@@ -44,6 +44,9 @@ const TYPES = {
   '.map': 'application/json; charset=utf-8',
 }
 
+/** Every sundayrollsgolf.com subdomain (shop., dashboard., api.) is HTTPS-only, so includeSubDomains is safe. */
+export const HSTS_HEADER = 'max-age=31536000; includeSubDomains'
+
 const UNHASHED = new Set(['.html', '.txt', '.xml'])
 
 function isHttps(req) {
@@ -129,7 +132,8 @@ export function createSpaHandler({
   return async function handler(req, res) {
     try {
       // Browsers should only ever use HTTPS for this site (Semrush: "no HSTS support").
-      res.setHeader('Strict-Transport-Security', 'max-age=31536000')
+      // Sent for every host this service answers (www and, if routed here, the bare domain).
+      res.setHeader('Strict-Transport-Security', HSTS_HEADER)
       if (req.method === 'GET' && (req.url === '/health' || req.url?.startsWith('/health?'))) {
         res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' })
         res.end('ok')
