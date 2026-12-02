@@ -169,3 +169,41 @@ describe('derived groupings', () => {
     expect(all.daily).toEqual([{ date: '2026-12-01', clicks: 160, purchases: 3 }])
   })
 })
+
+describe('GA4 limits', () => {
+  it('never sends a dimension twice, and reads values by name', async () => {
+    const seen: string[][] = []
+    const run: RunReport = async (body) => {
+      const dims = ((body.dimensions as Array<{ name: string }> | undefined) ?? []).map((d) => d.name)
+      seen.push(dims)
+      const rows = (list: Array<[string[], number[]]>) => ({ rows: list.map(([d, m]) => ({ dims: d, metrics: m.map(String) })) })
+      if (dims.join(',') === 'deviceCategory') return rows([[['mobile'], [10, 20, 10, 2, 1, 80]], [['desktop'], [5, 8, 4, 1, 1, 90]]])
+      if (dims.join(',') === 'deviceCategory,city,region,country,countryId') return rows([[['mobile', 'Minneapolis', 'Minnesota', 'United States', 'US'], [20, 1]]])
+      return { rows: [] }
+    }
+    const view = await buildAudiencesView({ range, runReport: run, group: 'device' })
+    expect(seen.every((d) => new Set(d).size === d.length)).toBe(true)
+    expect(seen.some((d) => d.join(',') === 'deviceCategory')).toBe(true) // device breakdown collapsed into the group dim
+    expect(view.audiences.find((a) => a.name === 'Mobile')?.places[0]).toMatchObject({ city: 'Minneapolis', clicks: 20 })
+    expect(view.audiences.find((a) => a.name === 'Mobile')?.devices).toEqual([{ name: 'Mobile', share: 100 }])
+  })
+
+  it('falls back to All users for age and gender when GA4 refuses them with the group', async () => {
+    const run: RunReport = async (body) => {
+      const dims = ((body.dimensions as Array<{ name: string }> | undefined) ?? []).map((d) => d.name).join(',')
+      const rows = (list: Array<[string[], number[]]>) => ({ rows: list.map(([d, m]) => ({ dims: d, metrics: m.map(String) })) })
+      if (dims.startsWith('firstUserSource') && /userAgeBracket|userGender/.test(dims)) throw new Error("The request's dimensions & metrics are incompatible.")
+      if (dims === 'firstUserSource,firstUserMedium') return rows([[['google', 'cpc'], [10, 20, 10, 2, 1, 80]]])
+      if (dims === 'userAgeBracket') return rows([[['35-44'], [8, 1]], [['unknown'], [12, 0]]])
+      if (dims === 'userGender') return rows([[['male'], [9]], [['female'], [1]]])
+      return { rows: [] }
+    }
+    const view = await buildAudiencesView({ range, runReport: run, group: 'channel' })
+    expect(view.warnings).toEqual([])
+    expect(view.demographicsByGroup).toBe(false)
+    const [all, ads] = view.audiences
+    expect(all.demographics.ages.find((a) => a.name === '35–44')?.clicks).toBe(8)
+    expect(all.demographics.gender[0]).toEqual({ name: 'Male', share: 90 })
+    expect(ads.demographics.ages).toEqual([])
+  })
+})

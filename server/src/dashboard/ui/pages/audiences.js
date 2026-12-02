@@ -621,7 +621,9 @@ export async function render(root, ctx) {
         className: 'col-8',
         title: 'Age',
         subtitle: aud.demographics.coverage == null ? 'GA4 · needs Google signals' : `GA4 · known for ${pct(aud.demographics.coverage, 0)} of clicks (Google signals)`,
-        body: aud.demographics.ages.some((g) => g.clicks > 0)
+        body: live && data.demographicsByGroup === false && aud.key !== 'all'
+          ? emptyState('GA4 can’t split age by first channel. Pick All users to see it, or group by another option.')
+          : aud.demographics.ages.some((g) => g.clicks > 0)
           ? `<div id="aud-age"></div>${bracketList(aud.demographics.ages, all.demographics.ages, aud.key !== 'all')}`
           : emptyState('GA4 has no age data for this audience yet. Age needs Google signals turned on (GA4 → Admin → Data collection) and enough visitors to pass GA4’s privacy thresholds.'),
       })}
@@ -629,7 +631,7 @@ export async function render(root, ctx) {
         className: 'col-4',
         title: 'Group profile',
         subtitle: 'New vs returning users, gender and device',
-        body: `<div id="aud-newret"></div><h4 class="card-sub" style="margin:18px 0 10px">Gender <span style="color:var(--faint)">(GA4)</span></h4>${aud.demographics.gender.length ? '' : emptyState('Needs Google signals.')}<ul class="aud-places">${aud.demographics.gender
+        body: `<div id="aud-newret"></div><h4 class="card-sub" style="margin:18px 0 10px">Gender <span style="color:var(--faint)">(GA4)</span></h4>${aud.demographics.gender.length ? '' : emptyState(live && data.demographicsByGroup === false && aud.key !== 'all' ? 'Not available for this grouping. Pick All users.' : 'Needs Google signals.')}<ul class="aud-places">${aud.demographics.gender
           .map((g) => `<li><div class="aud-place-row"><span>${escapeHtml(g.name)}</span><span>${pct(g.share, 0)}</span></div><div class="aud-bar"><span class="gold" style="width:${g.share.toFixed(1)}%"></span></div></li>`)
           .join('')}</ul><h4 class="card-sub" style="margin:18px 0 10px">Device</h4><ul class="aud-places">${aud.devices
           .map((dv) => `<li><div class="aud-place-row"><span>${escapeHtml(dv.name)}</span><span>${pct(dv.share, 0)}</span></div><div class="aud-bar"><span style="width:${dv.share.toFixed(1)}%"></span></div></li>`)
