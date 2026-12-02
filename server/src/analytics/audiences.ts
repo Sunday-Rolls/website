@@ -53,6 +53,8 @@ export type AudiencesView = {
   group: Grouping
   range: { start: string; end: string }
   audiences: AudienceData[]
+  /** False when GA4 can't split age/gender by this grouping; they're then on All users only. */
+  demographicsByGroup: boolean
   /** Reports that failed (GA4 refuses some dimension/metric mixes or thresholds data); the page says so. */
   warnings: string[]
   generatedAt: string
@@ -237,7 +239,9 @@ export async function buildAudiencesView(opts: {
   const k = def.dims.length
   const cur = [{ startDate: range.start, endDate: range.end }]
   const prev = [{ startDate: range.prevStart, endDate: range.prevEnd }]
-  const dims = (...extra: string[]) => [...def.dims, ...extra].map((name) => ({ name }))
+  /** Group dims + extra dims, without duplicates (GA4 rejects a dimension listed twice). */
+  const dimNames = (extra: string[]) => [...new Set([...def.dims, ...extra])]
+  const dims = (...extra: string[]) => dimNames(extra).map((name) => ({ name }))
   const m = (names: string[]) => names.map((name) => ({ name }))
   const warnings: string[] = []
 
@@ -265,6 +269,21 @@ export async function buildAudiencesView(opts: {
     safe('New vs returning', { dateRanges: cur, dimensions: dims('newVsReturning'), metrics: m(['totalUsers']) }),
   ])
 
+  // GA4 won't mix demographics with some dimensions (first-user source, for one). Then show them
+  // for All users only, from reports without the group.
+  let demographicsByGroup = true
+  const incompatible = (label: string) => warnings.some((w) => w.startsWith(`${label}:`) && /incompatible/i.test(w))
+  let agesAll: Report | null = null
+  let gendersAll: Report | null = null
+  if (def.partition && (incompatible('Age') || incompatible('Gender'))) {
+    demographicsByGroup = false
+    for (let i = warnings.length - 1; i >= 0; i--) if (/^(Age|Gender):/.test(warnings[i]) && /incompatible/i.test(warnings[i])) warnings.splice(i, 1)
+    ;[agesAll, gendersAll] = await Promise.all([
+      safe('Age', { dateRanges: cur, dimensions: [{ name: 'userAgeBracket' }], metrics: m(['sessions', 'ecommercePurchases']) }),
+      safe('Gender', { dateRanges: cur, dimensions: [{ name: 'userGender' }], metrics: m(['totalUsers']) }),
+    ])
+  }
+
   const accs = new Map<string, Acc>()
   const acc = (name: string) => {
     let a = accs.get(name)
@@ -280,12 +299,19 @@ export async function buildAudiencesView(opts: {
     if (def.partition) list.push(acc(ALL))
     return list
   }
-  const each = (report: Report, create: boolean, fn: (a: Acc, rest: string[], metrics: string[]) => void) => {
-    for (const r of report.rows) for (const a of targets(r.dims.slice(0, k), create)) fn(a, r.dims.slice(k), r.metrics)
+  /** Calls fn for each row with the extra dimensions' values (by name, so duplicates are fine). */
+  const each = (report: Report, extra: string[], create: boolean, fn: (a: Acc, rest: string[], metrics: string[]) => void) => {
+    const names = dimNames(extra)
+    const at = (name: string) => names.indexOf(name)
+    for (const r of report.rows) {
+      const groupValues = def.dims.map((d) => r.dims[at(d)] ?? '')
+      const rest = extra.map((d) => r.dims[at(d)] ?? '')
+      for (const a of targets(groupValues, create)) fn(a, rest, r.metrics)
+    }
   }
 
-  each(totals, true, (a, _rest, metrics) => addTotals(a.totals, metrics))
-  each(previous, false, (a, _rest, metrics) => addTotals(a.previous, metrics))
+  each(totals, [], true, (a, _rest, metrics) => addTotals(a.totals, metrics))
+  each(previous, [], false, (a, _rest, metrics) => addTotals(a.previous, metrics))
   if (def.partition) {
     // Summed users double-count people seen in two groups; use GA4's own total.
     if (accs.has(ALL)) {
@@ -294,20 +320,20 @@ export async function buildAudiencesView(opts: {
     }
   }
 
-  each(daily, false, (a, [date], mt) => {
+  each(daily, ['date'], false, (a, [date], mt) => {
     const d = a.daily.get(gaDate(date)) ?? { clicks: 0, purchases: 0 }
     d.clicks += n(mt[0])
     d.purchases += n(mt[1])
     a.daily.set(gaDate(date), d)
   })
-  each(sources, false, (a, [s, md], mt) => {
+  each(sources, ['sessionSource', 'sessionMedium'], false, (a, [s, md], mt) => {
     const name = classifySource(s ?? '', md ?? '')
     const row = a.sources.get(name) ?? { name, clicks: 0, purchases: 0 }
     row.clicks += n(mt[0])
     row.purchases += n(mt[1])
     a.sources.set(name, row)
   })
-  each(places, false, (a, [city, region, country, countryId], mt) => {
+  each(places, ['city', 'region', 'country', 'countryId'], false, (a, [city, region, country, countryId], mt) => {
     const hit = locate({ city, region, country, countryCode: countryId })
     if (!hit) return
     const label = hit.precision === 'city' ? city : `${country} (city unknown)`
@@ -317,7 +343,7 @@ export async function buildAudiencesView(opts: {
     row.purchases += n(mt[1])
     a.places.set(key, row)
   })
-  each(products, false, (a, [item], mt) => {
+  each(products, ['itemName'], false, (a, [item], mt) => {
     const name = (item ?? '').trim()
     if (!name || name === '(not set)') return
     const row = a.products.get(name) ?? { name, units: 0, revenue: 0 }
@@ -325,7 +351,7 @@ export async function buildAudiencesView(opts: {
     row.revenue += n(mt[1])
     a.products.set(name, row)
   })
-  each(ages, false, (a, [bracket], mt) => {
+  each(ages, ['userAgeBracket'], false, (a, [bracket], mt) => {
     if (!AGE_ORDER.includes(bracket)) return // 'unknown'
     const row = a.ages.get(bracket) ?? { name: bracket.replace('-', '–'), clicks: 0, purchases: 0 }
     row.clicks += n(mt[0])
@@ -333,15 +359,28 @@ export async function buildAudiencesView(opts: {
     a.ages.set(bracket, row)
     a.ageKnown += n(mt[0])
   })
-  each(genders, false, (a, [g], mt) => {
+  each(genders, ['userGender'], false, (a, [g], mt) => {
     const label = GENDER_LABEL[(g ?? '').toLowerCase()]
     if (label) a.gender.set(label, (a.gender.get(label) ?? 0) + n(mt[0]))
   })
-  each(devices, false, (a, [d], mt) => {
+  if (agesAll && gendersAll && accs.has(ALL)) {
+    const all = acc(ALL)
+    for (const r of agesAll.rows) {
+      const bracket = r.dims[0]
+      if (!AGE_ORDER.includes(bracket)) continue
+      all.ages.set(bracket, { name: bracket.replace('-', '–'), clicks: n(r.metrics[0]), purchases: n(r.metrics[1]) })
+      all.ageKnown += n(r.metrics[0])
+    }
+    for (const r of gendersAll.rows) {
+      const label = GENDER_LABEL[(r.dims[0] ?? '').toLowerCase()]
+      if (label) all.gender.set(label, (all.gender.get(label) ?? 0) + n(r.metrics[0]))
+    }
+  }
+  each(devices, ['deviceCategory'], false, (a, [d], mt) => {
     const label = DEVICE_LABEL[(d ?? '').toLowerCase()]
     if (label) a.devices.set(label, (a.devices.get(label) ?? 0) + n(mt[0]))
   })
-  each(newRet, false, (a, [v], mt) => {
+  each(newRet, ['newVsReturning'], false, (a, [v], mt) => {
     if (v === 'new') a.newRet.fresh += n(mt[0])
     if (v === 'new' || v === 'returning') a.newRet.total += n(mt[0])
   })
@@ -377,12 +416,40 @@ export async function buildAudiencesView(opts: {
   }
   audiences.sort((x, y) => rank(x) - rank(y) || y.totals.clicks - x.totals.clicks)
 
-  return { live: true, group, range: { start: range.start, end: range.end }, audiences, warnings, generatedAt: new Date().toISOString() }
+  return { live: true, group, range: { start: range.start, end: range.end }, audiences, demographicsByGroup, warnings, generatedAt: new Date().toISOString() }
 }
 
 // ---------- Live fetch with an in-memory cache ----------
 
 const CACHE_MS = 30 * 60_000
+// GA4 allows 10 concurrent requests per property; leave room for the GA4 sync and other tabs.
+const MAX_CONCURRENT = 4
+let running = 0
+const waiting: Array<() => void> = []
+
+async function limited<T>(fn: () => Promise<T>): Promise<T> {
+  if (running >= MAX_CONCURRENT) await new Promise<void>((resolve) => waiting.push(resolve))
+  running++
+  try {
+    return await fn()
+  } finally {
+    running--
+    waiting.shift()?.()
+  }
+}
+
+const isQuotaError = (message: string) => /quota|exhausted|rate limit|429|concurrent/i.test(message)
+
+/** One GA4 report through the limiter, retried once after a pause when GA4 says it's busy. */
+async function runLimited(token: string, property: string, body: Record<string, unknown>): Promise<Report> {
+  try {
+    return await limited(() => runGa4Report(token, property, body))
+  } catch (error) {
+    if (!(error instanceof Error) || !isQuotaError(error.message)) throw error
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    return limited(() => runGa4Report(token, property, body))
+  }
+}
 const cache = new Map<string, { at: number; value: Promise<AudiencesView> }>()
 
 export function parseGrouping(value: string | undefined): Grouping {
@@ -403,10 +470,16 @@ export async function loadAudiencesView(opts: {
   const at = Date.now()
   const value = (async () => {
     const token = await createGa4AccessToken(opts.ga4.serviceAccountJson)
-    return buildAudiencesView({ range: opts.range, group: opts.group, runReport: (body) => runGa4Report(token, opts.ga4.property, body) })
+    return buildAudiencesView({ range: opts.range, group: opts.group, runReport: (body) => runLimited(token, opts.ga4.property, body) })
   })()
   cache.set(key, { at, value })
-  value.catch(() => cache.delete(key)) // don't keep failures around
+  // Don't keep failures or results GA4 cut short because it was busy.
+  value.then(
+    (v) => {
+      if (v.warnings.some(isQuotaError)) cache.delete(key)
+    },
+    () => cache.delete(key),
+  )
   if (cache.size > 60) cache.delete(cache.keys().next().value!)
   return { ...(await value), cachedAt: new Date(at).toISOString() }
 }
