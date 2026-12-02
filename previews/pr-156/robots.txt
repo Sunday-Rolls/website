@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://sunday-rolls.github.io/website/previews/pr-156/sitemap.xml
