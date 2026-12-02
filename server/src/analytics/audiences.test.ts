@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { audienceKey, buildAudiencesView, classifySource, incomeFromRows, incomeQuery, type RunReport } from './audiences.js'
+import { audienceKey, buildAudiencesView, classifyLanding, classifySource, parseGrouping, type RunReport } from './audiences.js'
 import { locate } from './geo.js'
 
 const range = { start: '2026-11-03', end: '2026-12-02', prevStart: '2026-10-04', prevEnd: '2026-11-02' }
@@ -73,7 +73,7 @@ function fakeGa4(failOn?: string): RunReport {
 
 describe('buildAudiencesView', () => {
   it('shapes GA4 rows into audiences with All users first', async () => {
-    const view = await buildAudiencesView({ range, runReport: fakeGa4() })
+    const view = await buildAudiencesView({ range, runReport: fakeGa4(), group: 'audience' })
     expect(view.warnings).toEqual([])
     expect(view.audiences.map((a) => a.key)).toEqual(['all', 'purchasers']) // empty audience dropped
     const all = view.audiences[0]
@@ -94,24 +94,14 @@ describe('buildAudiencesView', () => {
     ])
     expect(all.devices[0]).toEqual({ name: 'Mobile', share: 75 })
     expect(all.newUserShare).toBeCloseTo(0.8)
-    expect(view.income).toEqual({ connected: false, rows: [] })
   })
 
   it('keeps going when GA4 refuses one report', async () => {
-    const view = await buildAudiencesView({ range, runReport: fakeGa4('itemName') })
+    const view = await buildAudiencesView({ range, runReport: fakeGa4('itemName'), group: 'audience' })
     expect(view.warnings).toHaveLength(1)
     expect(view.warnings[0]).toMatch(/^Products:/)
     expect(view.audiences[0].products).toEqual([])
     expect(view.audiences[0].totals.clicks).toBe(120)
-  })
-
-  it('adds Google Ads income rows to every audience', async () => {
-    const view = await buildAudiencesView({
-      range,
-      runReport: fakeGa4(),
-      income: async () => ({ connected: true, rows: [{ name: 'Top 10%', clicks: 5, purchases: 1 }] }),
-    })
-    expect(view.audiences[1].demographics.incomes).toEqual([{ name: 'Top 10%', clicks: 5, purchases: 1 }])
   })
 })
 
@@ -131,16 +121,14 @@ describe('helpers', () => {
     expect(classifySource('(direct)', '(none)')).toBe('Direct')
   })
 
-  it('reads Google Ads income ranges', () => {
-    expect(incomeQuery('2026-11-01', '2026-11-30')).toContain('income_range_view')
-    const rows = incomeFromRows([
-      { adGroupCriterion: { incomeRange: { type: 'INCOME_RANGE_90_UP' } }, metrics: { clicks: '12', conversions: 1.5 } },
-      { adGroupCriterion: { incomeRange: { type: 'INCOME_RANGE_90_UP' } }, metrics: { clicks: '3', conversions: 0 } },
-      { adGroupCriterion: { incomeRange: { type: 'INCOME_RANGE_0_50' } }, metrics: { clicks: '7', conversions: 0 } },
-    ])
-    expect(rows[0]).toEqual({ name: 'Top 10%', clicks: 15, purchases: 1.5 })
-    expect(rows.find((r) => r.name === 'Lower 50%')?.clicks).toBe(7)
-    expect(rows).toHaveLength(7)
+  it('classifies landing pages and groupings', () => {
+    expect(classifyLanding('/')).toBe('Home page')
+    expect(classifyLanding('/products/the-corduroy-mallet-headcover?variant=1')).toBe('Mallet cover pages')
+    expect(classifyLanding('/products/gameboy-df3-headcover')).toBe('DF3 & blade cover pages')
+    expect(classifyLanding('/products/golf-towel-red-stripe')).toBe('Towel pages')
+    expect(classifyLanding('/putter-covers/lab-df3')).toBe('Shop & collection pages')
+    expect(parseGrouping('device')).toBe('device')
+    expect(parseGrouping('nope')).toBe('channel')
   })
 
   it('locates cities, preferring the matching US state', () => {
@@ -148,5 +136,36 @@ describe('helpers', () => {
     expect(locate({ city: 'Portland', region: 'Oregon', countryCode: 'US' })?.lon).toBeCloseTo(-122.7, 0)
     expect(locate({ city: 'London', country: 'United Kingdom' })).toMatchObject({ precision: 'city' })
     expect(locate({ city: '(not set)', country: 'Japan' })).toMatchObject({ precision: 'country' })
+  })
+})
+
+describe('derived groupings', () => {
+  // First-channel grouping: two raw source/medium pairs fold into one group; All users is their sum.
+  const run: RunReport = async (body) => {
+    const dims = ((body.dimensions as Array<{ name: string }> | undefined) ?? []).map((d) => d.name).join(',')
+    const rows = (list: Array<[string[], number[]]>) => ({ rows: list.map(([d, m]) => ({ dims: d, metrics: m.map(String) })) })
+    if (dims === '') return rows([[[], [170]]]) // GA4's own user total
+    if (dims === 'firstUserSource,firstUserMedium')
+      return rows([
+        [['google', 'cpc'], [100, 120, 60, 10, 2, 160]],
+        [['google', 'organic'], [50, 60, 30, 5, 1, 80]],
+        [['bing', 'organic'], [30, 40, 20, 2, 1, 90]],
+      ])
+    if (dims === 'firstUserSource,firstUserMedium,date')
+      return rows([
+        [['google', 'cpc', '20261201'], [120, 2]],
+        [['bing', 'organic', '20261201'], [40, 1]],
+      ])
+    return { rows: [] }
+  }
+
+  it('sums groups into All users and keeps GA4’s user total', async () => {
+    const view = await buildAudiencesView({ range, runReport: run, group: 'channel' })
+    expect(view.audiences.map((a) => a.name)).toEqual(['All users', 'Google Ads', 'Organic search'])
+    const [all, ads, organic] = view.audiences
+    expect(organic.totals).toMatchObject({ users: 80, clicks: 100, purchases: 2, revenue: 170 })
+    expect(all.totals).toMatchObject({ users: 170, clicks: 220, purchases: 4, revenue: 330 })
+    expect(ads.description).toMatch(/first found the site through Google Ads/)
+    expect(all.daily).toEqual([{ date: '2026-12-01', clicks: 160, purchases: 3 }])
   })
 })

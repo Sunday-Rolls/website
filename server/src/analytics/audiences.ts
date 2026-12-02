@@ -1,13 +1,23 @@
 /**
- * Audiences view: clicks (GA4 sessions) and purchases by GA4 audience, with where the visits come
- * from (sources, cities), what each audience buys, and who they are (age, gender, device, new vs
- * returning). Household income comes from Google Ads (ad clicks only; not split by GA4 audience).
+ * Audiences view: clicks (GA4 sessions) and purchases by group of visitors, with where the visits
+ * come from (sources, cities), what each group buys, and who they are (age, gender, device, new vs
+ * returning).
  *
- * Read live from the GA4 Data API (and Google Ads API) per date range and cached in memory, because
- * audience × city / item / age combinations don't fit the daily tables the other pages use.
+ * Groupings:
+ * - `channel`  how the visitor first found the site (GA4 first-user source / medium)
+ * - `landing`  the page the visit started on (product line)
+ * - `visitor`  new vs returning
+ * - `device`   mobile / desktop / tablet
+ * - `country`  US, Canada, UK, Australia, other
+ * - `audience` GA4 audiences (these only hold data from the day each audience was created)
+ *
+ * The first five come from ordinary GA4 dimensions, so they work for any past date range. Their
+ * "All users" baseline is the sum of the groups (they split visits without overlap); its user count
+ * comes from its own report because one person can appear in two groups.
+ *
+ * Read live from the GA4 Data API per date range and grouping, cached in memory.
  */
 import { createGa4AccessToken, runGa4Report, type Ga4Credentials } from './ga4.js'
-import { accessToken as googleAdsAccessToken, googleAdsQuery, type GoogleAdsCredentials } from './google-ads.js'
 import { locate } from './geo.js'
 
 type Report = { rows: Array<{ dims: string[]; metrics: string[] }> }
@@ -31,18 +41,18 @@ export type AudienceData = {
   demographics: {
     coverage: number | null
     ages: ClickRow[]
-    incomes: ClickRow[]
     gender: Array<{ name: string; share: number }>
   }
 }
 
-export type IncomeResult = { connected: boolean; rows: ClickRow[]; error?: string }
+export const GROUPINGS = ['channel', 'landing', 'visitor', 'device', 'country', 'audience'] as const
+export type Grouping = (typeof GROUPINGS)[number]
 
 export type AudiencesView = {
   live: true
+  group: Grouping
   range: { start: string; end: string }
   audiences: AudienceData[]
-  income: IncomeResult
   /** Reports that failed (GA4 refuses some dimension/metric mixes or thresholds data); the page says so. */
   warnings: string[]
   generatedAt: string
@@ -66,7 +76,7 @@ export function audienceKey(name: string): string {
   )
 }
 
-/** GA4 session source / medium → the channel names the page shows. */
+/** GA4 source / medium → the channel names the page shows. */
 export function classifySource(source: string, medium: string): string {
   const s = source.trim().toLowerCase()
   const m = medium.trim().toLowerCase()
@@ -88,72 +98,146 @@ export function classifySource(source: string, medium: string): string {
   return 'Other'
 }
 
-const INCOME_LABELS: Record<string, string> = {
-  INCOME_RANGE_90_UP: 'Top 10%',
-  INCOME_RANGE_80_90: '11–20%',
-  INCOME_RANGE_70_80: '21–30%',
-  INCOME_RANGE_60_70: '31–40%',
-  INCOME_RANGE_50_60: '41–50%',
-  INCOME_RANGE_0_50: 'Lower 50%',
-  INCOME_RANGE_UNDETERMINED: 'Unknown',
+/** Landing page path → product line. */
+export function classifyLanding(path: string): string {
+  const p = (path || '').split('?')[0].toLowerCase().replace(/\/+$/, '') || '/'
+  if (p === '/' || p === '(not set)') return p === '/' ? 'Home page' : 'Other pages'
+  if (/towel/.test(p)) return 'Towel pages'
+  if (/(shirt|tee|hat|apparel)/.test(p)) return 'Apparel pages'
+  if (/(mallet|spider)/.test(p)) return 'Mallet cover pages'
+  if (p.startsWith('/products/')) return 'DF3 & blade cover pages'
+  if (p === '/shop' || p.startsWith('/golf-gifts') || p.startsWith('/putter-covers')) return 'Shop & collection pages'
+  if (p.startsWith('/order/thank-you') || p === '/cart') return 'Cart & checkout'
+  return 'Other pages'
 }
 
-export function incomeQuery(start: string, end: string): string {
-  return `SELECT ad_group_criterion.income_range.type, metrics.clicks, metrics.conversions
-FROM income_range_view
-WHERE segments.date BETWEEN '${start}' AND '${end}'`
-}
-
-export function incomeFromRows(rows: Array<Record<string, Record<string, unknown> | undefined>>): ClickRow[] {
-  const sums = new Map<string, ClickRow>(Object.values(INCOME_LABELS).map((name) => [name, { name, clicks: 0, purchases: 0 }]))
-  for (const r of rows) {
-    const type = String((r.adGroupCriterion?.incomeRange as { type?: string } | undefined)?.type ?? '')
-    const label = INCOME_LABELS[type]
-    if (!label) continue
-    const row = sums.get(label)!
-    row.clicks += Number(r.metrics?.clicks ?? 0) || 0
-    row.purchases += Number(r.metrics?.conversions ?? 0) || 0
-  }
-  return [...sums.values()].map((r) => ({ ...r, purchases: round2(r.purchases) }))
-}
-
-const AGE_ORDER = ['18-24', '25-34', '35-44', '45-54', '55-64', '65+']
+const BIG_COUNTRIES: Record<string, string> = { US: 'United States', CA: 'Canada', GB: 'United Kingdom', AU: 'Australia' }
 const DEVICE_LABEL: Record<string, string> = { mobile: 'Mobile', desktop: 'Desktop', tablet: 'Tablet', smarttv: 'Smart TV' }
 const GENDER_LABEL: Record<string, string> = { male: 'Male', female: 'Female' }
+const AGE_ORDER = ['18-24', '25-34', '35-44', '45-54', '55-64', '65+']
 
-function emptyTotals(): AudienceTotals {
-  return { users: 0, clicks: 0, engaged: 0, addToCart: 0, purchases: 0, revenue: 0 }
+type GroupDef = {
+  dims: string[]
+  /** Segment name for the leading dimension values; null drops the row. */
+  name: (values: string[]) => string | null
+  /** Segments are a partition of visits, so All users = their sum. */
+  partition: boolean
+  describe: (name: string) => string
+  order?: string[]
 }
+
+const GROUPS: Record<Grouping, GroupDef> = {
+  channel: {
+    dims: ['firstUserSource', 'firstUserMedium'],
+    name: ([s, m]) => classifySource(s ?? '', m ?? ''),
+    partition: true,
+    describe: (name) => `Visitors who first found the site through ${name}. Later visits stay in this group, whatever channel they came back through.`,
+  },
+  landing: {
+    dims: ['landingPage'],
+    name: ([p]) => classifyLanding(p ?? ''),
+    partition: true,
+    describe: (name) => `Visits that started on ${name.toLowerCase().replace(/ pages$/, ' pages')}.`,
+    order: ['DF3 & blade cover pages', 'Mallet cover pages', 'Towel pages', 'Apparel pages', 'Home page', 'Shop & collection pages', 'Cart & checkout', 'Other pages'],
+  },
+  visitor: {
+    dims: ['newVsReturning'],
+    name: ([v]) => (v === 'new' ? 'New visitors' : v === 'returning' ? 'Returning visitors' : null),
+    partition: true,
+    describe: (name) => (name === 'New visitors' ? 'First visit to the site in GA4’s memory.' : 'People who had visited before.'),
+  },
+  device: {
+    dims: ['deviceCategory'],
+    name: ([d]) => DEVICE_LABEL[(d ?? '').toLowerCase()] ?? 'Other devices',
+    partition: true,
+    describe: (name) => `Visits from ${name.toLowerCase()} devices.`,
+    order: ['Mobile', 'Desktop', 'Tablet'],
+  },
+  country: {
+    dims: ['countryId'],
+    name: ([c]) => BIG_COUNTRIES[c ?? ''] ?? 'Other countries',
+    partition: true,
+    describe: (name) => `Visits from ${name === 'Other countries' ? 'outside the US, Canada, UK and Australia' : name}.`,
+    order: ['United States', 'Canada', 'United Kingdom', 'Australia', 'Other countries'],
+  },
+  audience: {
+    dims: ['audienceName'],
+    name: ([a]) => a || null,
+    partition: false,
+    describe: (name) =>
+      /^all users$/i.test(name)
+        ? 'Everyone who visited the site in the range. The baseline the other groups are compared with.'
+        : 'GA4 audience. Only counts visits made while the visitor was a member, from the day the audience was created.',
+  },
+}
+
+const ALL = 'All users'
+const ALL_DESCRIPTION = 'Everyone who visited the site in the range. The baseline the groups are compared with.'
 
 const TOTAL_METRICS = ['totalUsers', 'sessions', 'engagedSessions', 'addToCarts', 'ecommercePurchases', 'purchaseRevenue']
+const emptyTotals = (): AudienceTotals => ({ users: 0, clicks: 0, engaged: 0, addToCart: 0, purchases: 0, revenue: 0 })
 
-function totalsFrom(metrics: string[]): AudienceTotals {
-  return {
-    users: n(metrics[0]),
-    clicks: n(metrics[1]),
-    engaged: n(metrics[2]),
-    addToCart: n(metrics[3]),
-    purchases: n(metrics[4]),
-    revenue: round2(n(metrics[5])),
-  }
+function addTotals(t: AudienceTotals, metrics: string[]) {
+  t.users += n(metrics[0])
+  t.clicks += n(metrics[1])
+  t.engaged += n(metrics[2])
+  t.addToCart += n(metrics[3])
+  t.purchases += n(metrics[4])
+  t.revenue = round2(t.revenue + n(metrics[5]))
 }
 
-function shares(entries: Array<[string, number]>): Array<{ name: string; share: number }> {
-  const total = entries.reduce((a, [, v]) => a + v, 0)
+function shares(entries: Map<string, number>): Array<{ name: string; share: number }> {
+  const total = [...entries.values()].reduce((a, v) => a + v, 0)
   if (!total) return []
-  return entries.filter(([, v]) => v > 0).map(([name, v]) => ({ name, share: round2((v / total) * 100) }))
+  return [...entries]
+    .filter(([, v]) => v > 0)
+    .map(([name, v]) => ({ name, share: round2((v / total) * 100) }))
+    .sort((a, b) => b.share - a.share)
 }
+
+type Acc = {
+  name: string
+  totals: AudienceTotals
+  previous: AudienceTotals
+  daily: Map<string, { clicks: number; purchases: number }>
+  sources: Map<string, ClickRow>
+  places: Map<string, AudienceData['places'][number]>
+  products: Map<string, { name: string; units: number; revenue: number }>
+  ages: Map<string, ClickRow>
+  ageKnown: number
+  gender: Map<string, number>
+  devices: Map<string, number>
+  newRet: { fresh: number; total: number }
+}
+
+const newAcc = (name: string): Acc => ({
+  name,
+  totals: emptyTotals(),
+  previous: emptyTotals(),
+  daily: new Map(),
+  sources: new Map(),
+  places: new Map(),
+  products: new Map(),
+  ages: new Map(),
+  ageKnown: 0,
+  gender: new Map(),
+  devices: new Map(),
+  newRet: { fresh: 0, total: 0 },
+})
 
 /** Build the view from GA4 reports. `runReport` is injected so tests can feed canned rows. */
 export async function buildAudiencesView(opts: {
   range: { start: string; end: string; prevStart: string; prevEnd: string }
   runReport: RunReport
-  income?: () => Promise<IncomeResult>
+  group?: Grouping
 }): Promise<AudiencesView> {
   const { range, runReport } = opts
+  const group: Grouping = opts.group ?? 'channel'
+  const def = GROUPS[group]
+  const k = def.dims.length
   const cur = [{ startDate: range.start, endDate: range.end }]
   const prev = [{ startDate: range.prevStart, endDate: range.prevEnd }]
-  const aud = { name: 'audienceName' }
+  const dims = (...extra: string[]) => [...def.dims, ...extra].map((name) => ({ name }))
   const m = (names: string[]) => names.map((name) => ({ name }))
   const warnings: string[] = []
 
@@ -166,162 +250,134 @@ export async function buildAudiencesView(opts: {
     }
   }
 
-  const [totals, previous, daily, sources, places, products, ages, genders, devices, newRet, income] = await Promise.all([
-    safe('Audience totals', { dateRanges: cur, dimensions: [aud], metrics: m(TOTAL_METRICS) }),
-    safe('Previous period', { dateRanges: prev, dimensions: [aud], metrics: m(TOTAL_METRICS) }),
-    safe('Daily trend', { dateRanges: cur, dimensions: [aud, { name: 'date' }], metrics: m(['sessions', 'ecommercePurchases']) }),
-    safe('Sources', { dateRanges: cur, dimensions: [aud, { name: 'sessionSource' }, { name: 'sessionMedium' }], metrics: m(['sessions', 'ecommercePurchases']) }),
-    safe('Locations', {
-      dateRanges: cur,
-      dimensions: [aud, { name: 'city' }, { name: 'region' }, { name: 'country' }, { name: 'countryId' }],
-      metrics: m(['sessions', 'ecommercePurchases']),
-    }),
-    safe('Products', { dateRanges: cur, dimensions: [aud, { name: 'itemName' }], metrics: m(['itemsPurchased', 'itemRevenue']) }),
-    safe('Age', { dateRanges: cur, dimensions: [aud, { name: 'userAgeBracket' }], metrics: m(['sessions', 'ecommercePurchases']) }),
-    safe('Gender', { dateRanges: cur, dimensions: [aud, { name: 'userGender' }], metrics: m(['totalUsers']) }),
-    safe('Device', { dateRanges: cur, dimensions: [aud, { name: 'deviceCategory' }], metrics: m(['totalUsers']) }),
-    safe('New vs returning', { dateRanges: cur, dimensions: [aud, { name: 'newVsReturning' }], metrics: m(['totalUsers']) }),
-    opts.income ? opts.income().catch((e: unknown) => ({ connected: true, rows: [], error: e instanceof Error ? e.message : String(e) })) : Promise.resolve({ connected: false, rows: [] }),
+  const [totals, previous, allUsers, allUsersPrev, daily, sources, places, products, ages, genders, devices, newRet] = await Promise.all([
+    safe('Totals', { dateRanges: cur, dimensions: dims(), metrics: m(TOTAL_METRICS) }),
+    safe('Previous period', { dateRanges: prev, dimensions: dims(), metrics: m(TOTAL_METRICS) }),
+    def.partition ? safe('All users', { dateRanges: cur, metrics: m(['totalUsers']) }) : Promise.resolve({ rows: [] }),
+    def.partition ? safe('All users (previous)', { dateRanges: prev, metrics: m(['totalUsers']) }) : Promise.resolve({ rows: [] }),
+    safe('Daily trend', { dateRanges: cur, dimensions: dims('date'), metrics: m(['sessions', 'ecommercePurchases']) }),
+    safe('Sources', { dateRanges: cur, dimensions: dims('sessionSource', 'sessionMedium'), metrics: m(['sessions', 'ecommercePurchases']) }),
+    safe('Locations', { dateRanges: cur, dimensions: dims('city', 'region', 'country', 'countryId'), metrics: m(['sessions', 'ecommercePurchases']) }),
+    safe('Products', { dateRanges: cur, dimensions: dims('itemName'), metrics: m(['itemsPurchased', 'itemRevenue']) }),
+    safe('Age', { dateRanges: cur, dimensions: dims('userAgeBracket'), metrics: m(['sessions', 'ecommercePurchases']) }),
+    safe('Gender', { dateRanges: cur, dimensions: dims('userGender'), metrics: m(['totalUsers']) }),
+    safe('Device', { dateRanges: cur, dimensions: dims('deviceCategory'), metrics: m(['totalUsers']) }),
+    safe('New vs returning', { dateRanges: cur, dimensions: dims('newVsReturning'), metrics: m(['totalUsers']) }),
   ])
 
-  const byName = new Map<string, AudienceData>()
-  const get = (name: string) => {
-    let a = byName.get(name)
-    if (!a) {
-      const key = audienceKey(name)
-      a = {
-        key,
-        name,
-        description: key === 'all' ? 'Everyone who visited the site in the range. The baseline the other audiences are compared with.' : 'GA4 audience. Counts visits made while the visitor was a member of it.',
-        totals: emptyTotals(),
-        previous: emptyTotals(),
-        newUserShare: null,
-        devices: [],
-        daily: [],
-        sources: [],
-        places: [],
-        products: [],
-        demographics: { coverage: null, ages: [], incomes: income.rows, gender: [] },
-      }
-      byName.set(name, a)
-    }
+  const accs = new Map<string, Acc>()
+  const acc = (name: string) => {
+    let a = accs.get(name)
+    if (!a) accs.set(name, (a = newAcc(name)))
     return a
   }
-
-  for (const r of totals.rows) get(r.dims[0]).totals = totalsFrom(r.metrics)
-  for (const r of previous.rows) if (byName.has(r.dims[0])) get(r.dims[0]).previous = totalsFrom(r.metrics)
-
-  const keep = (name: string) => byName.has(name) // only audiences with traffic in the range
-
-  for (const r of daily.rows) {
-    if (!keep(r.dims[0])) continue
-    get(r.dims[0]).daily.push({ date: gaDate(r.dims[1]), clicks: n(r.metrics[0]), purchases: n(r.metrics[1]) })
+  /** The segment(s) a row adds to: its own, plus All users for partitions. */
+  const targets = (values: string[], create: boolean): Acc[] => {
+    const name = def.name(values)
+    if (!name) return []
+    if (!create && !accs.has(name)) return []
+    const list = [acc(name)]
+    if (def.partition) list.push(acc(ALL))
+    return list
+  }
+  const each = (report: Report, create: boolean, fn: (a: Acc, rest: string[], metrics: string[]) => void) => {
+    for (const r of report.rows) for (const a of targets(r.dims.slice(0, k), create)) fn(a, r.dims.slice(k), r.metrics)
   }
 
-  const srcMaps = new Map<string, Map<string, ClickRow>>()
-  for (const r of sources.rows) {
-    if (!keep(r.dims[0])) continue
-    const name = classifySource(r.dims[1] ?? '', r.dims[2] ?? '')
-    const map = srcMaps.get(r.dims[0]) ?? new Map<string, ClickRow>()
-    const row = map.get(name) ?? { name, clicks: 0, purchases: 0 }
-    row.clicks += n(r.metrics[0])
-    row.purchases += n(r.metrics[1])
-    map.set(name, row)
-    srcMaps.set(r.dims[0], map)
-  }
-
-  const placeMaps = new Map<string, Map<string, AudienceData['places'][number]>>()
-  for (const r of places.rows) {
-    if (!keep(r.dims[0])) continue
-    const [audName, city, region, country, countryId] = r.dims
-    const hit = locate({ city, region, country, countryCode: countryId })
-    if (!hit) continue
-    const label = hit.precision === 'city' ? city : `${country} (city unknown)`
-    const k = `${label}|${country}`
-    const map = placeMaps.get(audName) ?? new Map()
-    const row = map.get(k) ?? { city: label, country, lat: hit.lat, lon: hit.lon, clicks: 0, purchases: 0, precision: hit.precision }
-    row.clicks += n(r.metrics[0])
-    row.purchases += n(r.metrics[1])
-    map.set(k, row)
-    placeMaps.set(audName, map)
-  }
-
-  const productMaps = new Map<string, Map<string, { name: string; units: number; revenue: number }>>()
-  for (const r of products.rows) {
-    if (!keep(r.dims[0])) continue
-    const name = (r.dims[1] ?? '').trim()
-    if (!name || name === '(not set)') continue
-    const map = productMaps.get(r.dims[0]) ?? new Map()
-    const row = map.get(name) ?? { name, units: 0, revenue: 0 }
-    row.units += n(r.metrics[0])
-    row.revenue += n(r.metrics[1])
-    map.set(name, row)
-    productMaps.set(r.dims[0], map)
-  }
-
-  const ageMaps = new Map<string, Map<string, ClickRow>>()
-  const ageKnown = new Map<string, number>()
-  for (const r of ages.rows) {
-    if (!keep(r.dims[0])) continue
-    const bracket = r.dims[1]
-    if (!AGE_ORDER.includes(bracket)) continue // 'unknown'
-    const map = ageMaps.get(r.dims[0]) ?? new Map()
-    map.set(bracket, { name: bracket.replace('-', '–'), clicks: n(r.metrics[0]), purchases: n(r.metrics[1]) })
-    ageMaps.set(r.dims[0], map)
-    ageKnown.set(r.dims[0], (ageKnown.get(r.dims[0]) ?? 0) + n(r.metrics[0]))
-  }
-
-  const groupShares = (report: Report, labels: Record<string, string>, set: (a: AudienceData, rows: Array<{ name: string; share: number }>) => void) => {
-    const groups = new Map<string, Array<[string, number]>>()
-    for (const r of report.rows) {
-      if (!keep(r.dims[0])) continue
-      const label = labels[r.dims[1]?.toLowerCase()]
-      if (!label) continue
-      const list = groups.get(r.dims[0]) ?? []
-      list.push([label, n(r.metrics[0])])
-      groups.set(r.dims[0], list)
+  each(totals, true, (a, _rest, metrics) => addTotals(a.totals, metrics))
+  each(previous, false, (a, _rest, metrics) => addTotals(a.previous, metrics))
+  if (def.partition) {
+    // Summed users double-count people seen in two groups; use GA4's own total.
+    if (accs.has(ALL)) {
+      acc(ALL).totals.users = n(allUsers.rows[0]?.metrics[0]) || acc(ALL).totals.users
+      acc(ALL).previous.users = n(allUsersPrev.rows[0]?.metrics[0]) || acc(ALL).previous.users
     }
-    for (const [name, list] of groups) set(get(name), shares(list))
-  }
-  groupShares(genders, GENDER_LABEL, (a, rows) => (a.demographics.gender = rows))
-  groupShares(devices, DEVICE_LABEL, (a, rows) => (a.devices = rows.sort((x, y) => y.share - x.share)))
-  const newRetCounts = new Map<string, { fresh: number; total: number }>()
-  for (const r of newRet.rows) {
-    if (!keep(r.dims[0])) continue
-    const c = newRetCounts.get(r.dims[0]) ?? { fresh: 0, total: 0 }
-    const v = n(r.metrics[0])
-    if (r.dims[1] === 'new') c.fresh += v
-    if (r.dims[1] === 'new' || r.dims[1] === 'returning') c.total += v
-    newRetCounts.set(r.dims[0], c)
   }
 
-  for (const a of byName.values()) {
-    a.daily.sort((x, y) => x.date.localeCompare(y.date))
-    a.sources = [...(srcMaps.get(a.name)?.values() ?? [])].filter((r) => r.clicks > 0)
-    a.places = [...(placeMaps.get(a.name)?.values() ?? [])].sort((x, y) => y.clicks - x.clicks).slice(0, 200)
-    a.products = [...(productMaps.get(a.name)?.values() ?? [])]
-      .filter((p) => p.units > 0)
-      .map((p) => ({ ...p, revenue: round2(p.revenue) }))
-    const ageMap = ageMaps.get(a.name)
-    a.demographics.ages = ageMap ? AGE_ORDER.map((b) => ageMap.get(b) ?? { name: b.replace('-', '–'), clicks: 0, purchases: 0 }) : []
-    a.demographics.coverage = a.totals.clicks > 0 && ageMap ? round2(((ageKnown.get(a.name) ?? 0) / a.totals.clicks) * 100) : null
-    const nr = newRetCounts.get(a.name)
-    a.newUserShare = nr && nr.total > 0 ? nr.fresh / nr.total : null
-  }
+  each(daily, false, (a, [date], mt) => {
+    const d = a.daily.get(gaDate(date)) ?? { clicks: 0, purchases: 0 }
+    d.clicks += n(mt[0])
+    d.purchases += n(mt[1])
+    a.daily.set(gaDate(date), d)
+  })
+  each(sources, false, (a, [s, md], mt) => {
+    const name = classifySource(s ?? '', md ?? '')
+    const row = a.sources.get(name) ?? { name, clicks: 0, purchases: 0 }
+    row.clicks += n(mt[0])
+    row.purchases += n(mt[1])
+    a.sources.set(name, row)
+  })
+  each(places, false, (a, [city, region, country, countryId], mt) => {
+    const hit = locate({ city, region, country, countryCode: countryId })
+    if (!hit) return
+    const label = hit.precision === 'city' ? city : `${country} (city unknown)`
+    const key = `${label}|${country}`
+    const row = a.places.get(key) ?? { city: label, country, lat: hit.lat, lon: hit.lon, clicks: 0, purchases: 0, precision: hit.precision }
+    row.clicks += n(mt[0])
+    row.purchases += n(mt[1])
+    a.places.set(key, row)
+  })
+  each(products, false, (a, [item], mt) => {
+    const name = (item ?? '').trim()
+    if (!name || name === '(not set)') return
+    const row = a.products.get(name) ?? { name, units: 0, revenue: 0 }
+    row.units += n(mt[0])
+    row.revenue += n(mt[1])
+    a.products.set(name, row)
+  })
+  each(ages, false, (a, [bracket], mt) => {
+    if (!AGE_ORDER.includes(bracket)) return // 'unknown'
+    const row = a.ages.get(bracket) ?? { name: bracket.replace('-', '–'), clicks: 0, purchases: 0 }
+    row.clicks += n(mt[0])
+    row.purchases += n(mt[1])
+    a.ages.set(bracket, row)
+    a.ageKnown += n(mt[0])
+  })
+  each(genders, false, (a, [g], mt) => {
+    const label = GENDER_LABEL[(g ?? '').toLowerCase()]
+    if (label) a.gender.set(label, (a.gender.get(label) ?? 0) + n(mt[0]))
+  })
+  each(devices, false, (a, [d], mt) => {
+    const label = DEVICE_LABEL[(d ?? '').toLowerCase()]
+    if (label) a.devices.set(label, (a.devices.get(label) ?? 0) + n(mt[0]))
+  })
+  each(newRet, false, (a, [v], mt) => {
+    if (v === 'new') a.newRet.fresh += n(mt[0])
+    if (v === 'new' || v === 'returning') a.newRet.total += n(mt[0])
+  })
 
-  // All users first, then the biggest audiences.
-  const audiences = [...byName.values()]
-    .filter((a) => a.totals.clicks > 0 || a.key === 'all')
-    .sort((x, y) => (x.key === 'all' ? -1 : y.key === 'all' ? 1 : y.totals.clicks - x.totals.clicks))
+  const audiences: AudienceData[] = [...accs.values()]
+    .filter((a) => a.totals.clicks > 0 || a.name === ALL || /^all users$/i.test(a.name))
+    .map((a) => {
+      const isAll = a.name === ALL || /^all users$/i.test(a.name)
+      return {
+        key: isAll ? 'all' : audienceKey(a.name),
+        name: isAll ? ALL : a.name,
+        description: isAll ? ALL_DESCRIPTION : def.describe(a.name),
+        totals: a.totals,
+        previous: a.previous,
+        newUserShare: a.newRet.total > 0 ? a.newRet.fresh / a.newRet.total : null,
+        devices: shares(a.devices),
+        daily: [...a.daily].map(([date, d]) => ({ date, ...d })).sort((x, y) => x.date.localeCompare(y.date)),
+        sources: [...a.sources.values()].filter((r) => r.clicks > 0),
+        places: [...a.places.values()].sort((x, y) => y.clicks - x.clicks).slice(0, 200),
+        products: [...a.products.values()].filter((p) => p.units > 0).map((p) => ({ ...p, revenue: round2(p.revenue) })),
+        demographics: {
+          coverage: a.totals.clicks > 0 && a.ages.size ? round2((a.ageKnown / a.totals.clicks) * 100) : null,
+          ages: a.ages.size ? AGE_ORDER.map((b) => a.ages.get(b) ?? { name: b.replace('-', '–'), clicks: 0, purchases: 0 }) : [],
+          gender: shares(a.gender),
+        },
+      }
+    })
 
-  return {
-    live: true,
-    range: { start: range.start, end: range.end },
-    audiences,
-    income,
-    warnings,
-    generatedAt: new Date().toISOString(),
+  const rank = (a: AudienceData) => {
+    if (a.key === 'all') return -1
+    const i = def.order?.indexOf(a.name) ?? -1
+    return i === -1 ? 1000 : i
   }
+  audiences.sort((x, y) => rank(x) - rank(y) || y.totals.clicks - x.totals.clicks)
+
+  return { live: true, group, range: { start: range.start, end: range.end }, audiences, warnings, generatedAt: new Date().toISOString() }
 }
 
 // ---------- Live fetch with an in-memory cache ----------
@@ -329,13 +385,17 @@ export async function buildAudiencesView(opts: {
 const CACHE_MS = 30 * 60_000
 const cache = new Map<string, { at: number; value: Promise<AudiencesView> }>()
 
+export function parseGrouping(value: string | undefined): Grouping {
+  return (GROUPINGS as readonly string[]).includes(value ?? '') ? (value as Grouping) : 'channel'
+}
+
 export async function loadAudiencesView(opts: {
   range: { start: string; end: string; prevStart: string; prevEnd: string }
   ga4: Ga4Credentials
-  googleAds: GoogleAdsCredentials | null
+  group: Grouping
   fresh?: boolean
 }): Promise<AudiencesView & { cachedAt: string }> {
-  const key = `${opts.range.start}|${opts.range.end}|${opts.range.prevStart}|${opts.range.prevEnd}`
+  const key = `${opts.group}|${opts.range.start}|${opts.range.end}|${opts.range.prevStart}|${opts.range.prevEnd}`
   const hit = cache.get(key)
   if (!opts.fresh && hit && Date.now() - hit.at < CACHE_MS) {
     return { ...(await hit.value), cachedAt: new Date(hit.at).toISOString() }
@@ -343,21 +403,10 @@ export async function loadAudiencesView(opts: {
   const at = Date.now()
   const value = (async () => {
     const token = await createGa4AccessToken(opts.ga4.serviceAccountJson)
-    const ads = opts.googleAds
-    return buildAudiencesView({
-      range: opts.range,
-      runReport: (body) => runGa4Report(token, opts.ga4.property, body),
-      income: ads
-        ? async () => ({
-            connected: true,
-            rows: incomeFromRows(await googleAdsQuery(ads, incomeQuery(opts.range.start, opts.range.end), fetch, await googleAdsAccessToken(ads))),
-          })
-        : undefined,
-    })
+    return buildAudiencesView({ range: opts.range, group: opts.group, runReport: (body) => runGa4Report(token, opts.ga4.property, body) })
   })()
   cache.set(key, { at, value })
-  // Don't keep failures around.
-  value.catch(() => cache.delete(key))
-  if (cache.size > 40) cache.delete(cache.keys().next().value!)
+  value.catch(() => cache.delete(key)) // don't keep failures around
+  if (cache.size > 60) cache.delete(cache.keys().next().value!)
   return { ...(await value), cachedAt: new Date(at).toISOString() }
 }
