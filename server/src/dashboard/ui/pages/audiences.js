@@ -11,7 +11,9 @@ import { animateIn, badge, card, countUp, escapeHtml, icon, kpiCard, money, num,
 /**
  * @typedef {{ users: number, clicks: number, engaged: number, addToCart: number, purchases: number, revenue: number }} Totals
  * @typedef {{ key: string, name: string, description: string, totals: Totals, previous: Totals,
- *   newUserShare: number, devices: { name: string, share: number }[], daily: { date: string, clicks: number, purchases: number }[],
+ *   newUserShare: number,
+ *   demographics: { coverage: number, ages: { name: string, clicks: number, purchases: number }[], incomes: { name: string, clicks: number, purchases: number }[], gender: { name: string, share: number }[] },
+ *   devices: { name: string, share: number }[], daily: { date: string, clicks: number, purchases: number }[],
  *   sources: { name: string, clicks: number, purchases: number }[],
  *   places: { city: string, country: string, lat: number, lon: number, clicks: number, purchases: number }[],
  *   products: { name: string, units: number, revenue: number }[] }} AudienceData
@@ -147,6 +149,33 @@ const PLACES = [
   ['Mexico City', 'Mexico', 19.43, -99.13, 0.6],
 ]
 
+// GA4 age brackets (Google signals users only). cvr = relative conversion rate.
+const AGES = [
+  { name: '18–24', weight: 0.08, cvr: 0.5 },
+  { name: '25–34', weight: 0.27, cvr: 0.85 },
+  { name: '35–44', weight: 0.26, cvr: 1.1 },
+  { name: '45–54', weight: 0.19, cvr: 1.2 },
+  { name: '55–64', weight: 0.13, cvr: 1.15 },
+  { name: '65+', weight: 0.07, cvr: 1.0 },
+]
+// Per-audience age tilt: multiplier by bracket index (young → old).
+const AGE_TILT = {
+  purchasers: [0.6, 0.85, 1.05, 1.2, 1.25, 1.2],
+  retro: [1.6, 1.6, 1.15, 0.7, 0.45, 0.3],
+  paid: [1.3, 1.2, 1, 0.9, 0.8, 0.7],
+  engaged: [0.9, 1, 1.05, 1.05, 1, 0.9],
+}
+// Google Ads household income (ad clicks, mainly US).
+const INCOMES = [
+  { name: 'Top 10%', weight: 0.14, cvr: 1.45 },
+  { name: '11–20%', weight: 0.13, cvr: 1.25 },
+  { name: '21–30%', weight: 0.12, cvr: 1.1 },
+  { name: '31–40%', weight: 0.11, cvr: 1.0 },
+  { name: '41–50%', weight: 0.1, cvr: 0.9 },
+  { name: 'Lower 50%', weight: 0.25, cvr: 0.7 },
+  { name: 'Unknown', weight: 0.15, cvr: 0.9 },
+]
+
 const PRODUCTS = [
   { name: 'Gameboy DF3 headcover', price: 80, weight: 18, tags: ['DF3', 'retro'] },
   { name: 'Retro Roller DF3 headcover', price: 80, weight: 9, tags: ['DF3', 'retro'] },
@@ -264,6 +293,29 @@ function buildSample(ctxRange) {
       totals: { users, clicks, engaged, addToCart, purchases, revenue },
       previous,
       newUserShare: Math.max(0.05, Math.min(0.92, (a.key === 'purchasers' ? 0.12 : a.key === 'paid' ? 0.84 : 0.68) * jitter(0.06))),
+      demographics: (() => {
+        const tilt = AGE_TILT[a.key] ?? [1, 1, 1, 1, 1, 1]
+        const ageRows = AGES.map((g, i) => ({ name: g.name, clicks: 0, purchases: 0, w: g.weight * tilt[i] * jitter(0.12), c: g.cvr * jitter(0.15) }))
+        const coverage = 0.38 + rand() * 0.1 // share of users GA4 has age/gender for
+        spread(Math.round(clicks * coverage), ageRows, (r) => r.w, 'clicks')
+        spread(Math.round(purchases * coverage * 1.05), ageRows, (r) => r.clicks * r.c)
+        const incomeTilt = a.key === 'purchasers' ? 1.5 : a.key === 'paid' ? 0.8 : 1
+        const adClicks = Math.round(sources.find((x) => x.name === 'Google Ads')?.clicks ?? 0)
+        const incomeRows = INCOMES.map((g, i) => ({ name: g.name, clicks: 0, purchases: 0, w: g.weight * (i < 3 ? incomeTilt : 1) * jitter(0.12), c: g.cvr * jitter(0.15) }))
+        spread(adClicks, incomeRows, (r) => r.w, 'clicks')
+        spread(Math.round(sources.find((x) => x.name === 'Google Ads')?.purchases ?? 0), incomeRows, (r) => r.clicks * r.c)
+        const male = Math.min(0.95, (a.key === 'retro' ? 0.86 : 0.8) * jitter(0.04))
+        const strip = ({ w, c, ...r }) => r
+        return {
+          coverage: coverage * 100,
+          ages: ageRows.map(strip),
+          incomes: incomeRows.map(strip),
+          gender: [
+            { name: 'Male', share: male * 100 },
+            { name: 'Female', share: (1 - male) * 100 },
+          ],
+        }
+      })(),
       devices: (() => {
         const mobile = Math.min(0.85, (a.key === 'paid' ? 0.8 : a.key === 'purchasers' ? 0.55 : 0.66) * jitter(0.06))
         const tablet = 0.05 * jitter(0.3)
@@ -397,6 +449,33 @@ function comparisonTable(audiences, active) {
   return html.replace('class="table"', 'class="table aud-table"')
 }
 
+/** Bracket rows: share of clicks (bar), conversion rate, and index vs All users. */
+function bracketList(rows, baseRows, showIndex) {
+  const total = rows.reduce((a, r) => a + r.clicks, 0) || 1
+  const max = Math.max(1, ...rows.map((r) => r.clicks))
+  const baseTotal = baseRows.reduce((a, r) => a + r.clicks, 0) || 1
+  const baseShare = new Map(baseRows.map((r) => [r.name, r.clicks / baseTotal]))
+  return table({
+    columns: [
+      { key: 'name', label: 'Bracket', format: (v) => `<span class="aud-name">${escapeHtml(v)}</span>` },
+      {
+        key: 'clicks',
+        label: 'Share of clicks',
+        format: (v) => `<span class="aud-share"><span class="aud-bar"><span style="width:${((v / max) * 100).toFixed(1)}%"></span></span>${pct((v / total) * 100, 0)}</span>`,
+      },
+      { key: 'purchases', label: 'Purchases', align: 'right', format: num },
+      { key: 'cvr', label: 'Conv. rate', align: 'right', format: (v) => pct(v, 2) },
+      ...(showIndex
+        ? [{ key: 'index', label: 'Index', align: 'right', format: (v) => (v == null ? '—' : badge(String(v), v >= 120 ? 'success' : v <= 80 ? 'danger' : 'neutral')) }]
+        : []),
+    ],
+    rows: rows.map((r) => {
+      const base = baseShare.get(r.name)
+      return { ...r, cvr: ratio(r.purchases, r.clicks), index: base ? Math.round((r.clicks / total / base) * 100) : null }
+    }),
+  })
+}
+
 function sourcesTable(aud) {
   const rows = [...aud.sources].sort((a, b) => b.clicks - a.clicks).map((r) => ({ ...r, cvr: ratio(r.purchases, r.clicks) }))
   const max = Math.max(1, ...rows.map((r) => r.clicks))
@@ -497,7 +576,7 @@ export async function render(root, ctx) {
     const rangeLen = days(data.range).length
 
     root.innerHTML = `
-      <div class="col-12 aud-note" role="note">${icon('alert', { size: 18 })}<span><strong>Sample data.</strong> These numbers are made up so we can agree on the layout. Next step: pull real GA4 audiences (clicks, purchases, location, items purchased) into this page.</span></div>
+      <div class="col-12 aud-note" role="note">${icon('alert', { size: 18 })}<span><strong>Sample data.</strong> These numbers are made up so we can agree on the layout. Next step: pull real GA4 audiences (clicks, purchases, location, age, gender, items purchased) and Google Ads household income into this page.</span></div>
       ${card({
         className: 'col-12',
         title: 'Audience',
@@ -525,6 +604,18 @@ export async function render(root, ctx) {
       ${card({ className: 'col-6', title: 'Clicks by source', subtitle: `${aud.name} · first-click channel`, body: sourcesTable(aud) })}
       ${card({ className: 'col-6', title: 'Clicks and conversion rate', subtitle: rangeLen > 60 ? 'Weekly' : 'Daily', body: '<div id="aud-trend"></div>' })}
       ${card({
+        className: 'col-7',
+        title: 'Age',
+        subtitle: `GA4 · known for ${pct(aud.demographics.coverage, 0)} of users (Google signals)`,
+        body: `<div id="aud-age"></div>${bracketList(aud.demographics.ages, all.demographics.ages, aud.key !== 'all')}`,
+      })}
+      ${card({
+        className: 'col-5',
+        title: 'Household income',
+        subtitle: 'Google Ads clicks only, mostly US · percentile of household income',
+        body: bracketList(aud.demographics.incomes, all.demographics.incomes, aud.key !== 'all'),
+      })}
+      ${card({
         className: 'col-8',
         title: 'Products this audience buys',
         subtitle: aud.key === 'all' ? 'Units and revenue by product' : 'Affinity 100 = same mix as All users; 150 = 1.5× as likely to buy it',
@@ -533,8 +624,10 @@ export async function render(root, ctx) {
       ${card({
         className: 'col-4',
         title: 'Audience profile',
-        subtitle: 'New vs returning users, and device',
-        body: `<div id="aud-newret"></div><h4 class="card-sub" style="margin:18px 0 10px">Device</h4><ul class="aud-places">${aud.devices
+        subtitle: 'New vs returning users, gender and device',
+        body: `<div id="aud-newret"></div><h4 class="card-sub" style="margin:18px 0 10px">Gender <span style="color:var(--faint)">(GA4)</span></h4><ul class="aud-places">${aud.demographics.gender
+          .map((g) => `<li><div class="aud-place-row"><span>${escapeHtml(g.name)}</span><span>${pct(g.share, 0)}</span></div><div class="aud-bar"><span class="gold" style="width:${g.share.toFixed(1)}%"></span></div></li>`)
+          .join('')}</ul><h4 class="card-sub" style="margin:18px 0 10px">Device</h4><ul class="aud-places">${aud.devices
           .map((dv) => `<li><div class="aud-place-row"><span>${escapeHtml(dv.name)}</span><span>${pct(dv.share, 0)}</span></div><div class="aud-bar"><span style="width:${dv.share.toFixed(1)}%"></span></div></li>`)
           .join('')}</ul>`,
       })}
@@ -546,6 +639,13 @@ export async function render(root, ctx) {
       bar: { name: 'Clicks', data: pts.map((x) => x.clicks), format: 'num' },
       line: { name: 'Conv. rate', data: pts.map((x) => (x.clicks ? Number(((x.purchases / x.clicks) * 100).toFixed(2)) : 0)), format: 'pct' },
       height: 320,
+    })
+    const ages = aud.demographics.ages
+    comboChart(root.querySelector('#aud-age'), {
+      categories: ages.map((g) => g.name),
+      bar: { name: 'Clicks', data: ages.map((g) => g.clicks), format: 'num' },
+      line: { name: 'Conv. rate', data: ages.map((g) => (g.clicks ? Number(((g.purchases / g.clicks) * 100).toFixed(2)) : 0)), format: 'pct' },
+      height: 240,
     })
     const newUsers = Math.round(t.users * aud.newUserShare)
     donutChart(root.querySelector('#aud-newret'), { series: [newUsers, t.users - newUsers], labels: ['New', 'Returning'], height: 260 })
