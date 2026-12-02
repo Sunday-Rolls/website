@@ -1,12 +1,12 @@
 // Audiences: clicks and purchases by GA4 audience, where the clicks come from (world bubble map,
 // traffic sources) and which products each audience buys.
 //
-// SAMPLE DATA: everything on this page is generated in the browser (`buildSample`) so the layout can
-// be reviewed before GA4 audiences are wired in. To go live, replace `buildSample` with a call to a
-// `/api/views/audiences` endpoint that returns the same shape (see `SampleShape` below).
+// Data comes live from GA4 (and Google Ads for household income) through GET /api/audiences, built
+// by server/src/analytics/audiences.ts. When GA4 isn't connected the page falls back to the sample
+// generated in the browser (`buildSample`), with a banner saying so.
 import { comboChart, destroyCharts, donutChart } from '../lib/charts.js'
 import { COUNTRY_PATHS, VIEWBOX, project } from '../lib/world-map.js'
-import { animateIn, badge, card, countUp, escapeHtml, icon, kpiCard, money, num, pct, segmented, table } from '../lib/ui.js'
+import { animateIn, badge, card, countUp, emptyState, escapeHtml, icon, kpiCard, money, num, pct, segmented, table } from '../lib/ui.js'
 
 /**
  * @typedef {{ users: number, clicks: number, engaged: number, addToCart: number, purchases: number, revenue: number }} Totals
@@ -410,11 +410,11 @@ function topCountries(places) {
 
 function placesList(places) {
   const countries = topCountries(places).slice(0, 5)
-  const cities = [...places].sort((a, b) => b.clicks - a.clicks).slice(0, 4)
+  const cities = places.filter((p) => p.precision !== 'country').sort((a, b) => b.clicks - a.clicks).slice(0, 4)
   const maxC = Math.max(1, ...countries.map((c) => c.clicks))
   const maxCity = Math.max(1, ...cities.map((c) => c.clicks))
   const row = (label, c, maxV) => `<li>
-    <div class="aud-place-row"><span>${escapeHtml(label)}</span><span>${num(c.clicks)} clicks · ${num(c.purchases)} orders</span></div>
+    <div class="aud-place-row"><span>${escapeHtml(label)}</span><span>${num(c.clicks)} clicks · ${num(c.purchases)} ${c.purchases === 1 ? "order" : "orders"}</span></div>
     <div class="aud-bar"><span style="width:${((c.clicks / maxV) * 100).toFixed(1)}%"></span></div>
   </li>`
   return `<h4 class="card-sub" style="margin:0 0 10px">Countries</h4>
@@ -562,9 +562,17 @@ function bucket(daily) {
 
 export async function render(root, ctx) {
   injectStyle()
-  const data = buildSample(ctx.range)
+  const res = await ctx.api(`/audiences?${ctx.rangeQuery()}`)
+  const live = res.data?.live === true
+  const data = live ? res.data : buildSample(ctx.range)
+  const notLiveReason = live ? '' : res.data?.reason || 'GA4 isn’t connected.'
+  const incomeLive = live && data.income?.connected && (data.income.rows ?? []).some((r) => r.clicks > 0)
   ctx.setRangeLabel?.(data.range)
-  const all = data.audiences.find((a) => a.key === 'all')
+  if (!data.audiences.length) {
+    root.innerHTML = card({ className: 'col-12', title: 'No GA4 audience data yet', body: '<p class="card-sub">GA4 returned no audiences with visits in this range. Try a longer range, or check that audiences exist in GA4 → Admin → Audiences.</p>' })
+    return
+  }
+  const all = data.audiences.find((a) => a.key === 'all') ?? data.audiences[0]
   if (!data.audiences.some((a) => a.key === view.audience)) view.audience = 'all'
 
   const draw = () => {
@@ -576,14 +584,20 @@ export async function render(root, ctx) {
     const rangeLen = days(data.range).length
 
     root.innerHTML = `
-      <div class="col-12 aud-note" role="note">${icon('alert', { size: 18 })}<span><strong>Sample data.</strong> These numbers are made up so we can agree on the layout. Next step: pull real GA4 audiences (clicks, purchases, location, age, gender, items purchased) and Google Ads household income into this page.</span></div>
+      ${
+        live
+          ? data.warnings?.length
+            ? `<div class="col-12 aud-note" role="note">${icon('alert', { size: 18 })}<span><strong>Some GA4 reports didn’t load:</strong> ${escapeHtml(data.warnings.join(' · '))}</span></div>`
+            : ''
+          : `<div class="col-12 aud-note" role="note">${icon('alert', { size: 18 })}<span><strong>Sample data.</strong> ${escapeHtml(notLiveReason)} These numbers are made up.</span></div>`
+      }
       ${card({
         className: 'col-12',
         title: 'Audience',
-        subtitle: 'Pick a GA4 audience to filter every card below. Audiences overlap, so they don’t add up to All users.',
+        subtitle: `Pick a GA4 audience to filter every card below. Audiences overlap, so they don’t add up to All users.${live ? ` Live from GA4 · updated ${new Date(data.cachedAt || data.generatedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.` : ''}`,
         body: `<div class="aud-picker">${segmented({ name: 'audience', value: view.audience, options: data.audiences.map((a) => ({ value: a.key, label: a.name })) })}<p class="aud-desc">${escapeHtml(aud.description)}</p></div>`,
       })}
-      ${kpiCard({ className: 'col-3', icon: 'target', label: 'Clicks', value: num(t.clicks), delta: change(t.clicks, p.clicks), hint: `${num(t.users)} users · ${pct(d.engagementRate, 0)} engaged` })}
+      ${kpiCard({ className: 'col-3', icon: 'target', label: 'Clicks', value: num(t.clicks), delta: change(t.clicks, p.clicks), hint: `Site visits (GA4 sessions) · ${num(t.users)} users · ${pct(d.engagementRate, 0)} engaged` })}
       ${kpiCard({ className: 'col-3', icon: 'cart', label: 'Purchases', value: num(t.purchases), delta: change(t.purchases, p.purchases), hint: `${pct(d.atcRate)} of clicks added to cart` })}
       ${kpiCard({ className: 'col-3', icon: 'trend', label: 'Conversion rate', value: pct(d.cvr, 2), delta: d.cvr != null && pd.cvr != null ? { changePts: d.cvr - pd.cvr } : null, deltaFormat: 'pts', hint: aud.key === 'all' ? 'Purchases ÷ clicks' : `All users: ${pct(derived(all.totals).cvr, 2)}` })}
       ${kpiCard({ className: 'col-3', icon: 'wallet', label: 'Revenue', value: money(t.revenue), delta: change(t.revenue, p.revenue), hint: `AOV ${money(d.aov)} · $${(d.revPerClick ?? 0).toFixed(2)} per click` })}
@@ -606,14 +620,19 @@ export async function render(root, ctx) {
       ${card({
         className: 'col-7',
         title: 'Age',
-        subtitle: `GA4 · known for ${pct(aud.demographics.coverage, 0)} of users (Google signals)`,
-        body: `<div id="aud-age"></div>${bracketList(aud.demographics.ages, all.demographics.ages, aud.key !== 'all')}`,
+        subtitle: aud.demographics.coverage == null ? 'GA4 · needs Google signals' : `GA4 · known for ${pct(aud.demographics.coverage, 0)} of clicks (Google signals)`,
+        body: aud.demographics.ages.some((g) => g.clicks > 0)
+          ? `<div id="aud-age"></div>${bracketList(aud.demographics.ages, all.demographics.ages, aud.key !== 'all')}`
+          : emptyState('GA4 has no age data for this audience yet. Age needs Google signals turned on (GA4 → Admin → Data collection) and enough visitors to pass GA4’s privacy thresholds.'),
       })}
       ${card({
         className: 'col-5',
         title: 'Household income',
-        subtitle: 'Google Ads clicks only, mostly US · percentile of household income',
-        body: bracketList(aud.demographics.incomes, all.demographics.incomes, aud.key !== 'all'),
+        subtitle: live ? 'Google Ads clicks and conversions, all audiences · mostly US' : 'Google Ads clicks only, mostly US · percentile of household income',
+        body:
+          live && !incomeLive
+            ? emptyState(data.income?.error ? `Google Ads: ${data.income.error}` : data.income?.connected ? 'Google Ads reported no income data for this range. Income is only reported for Search and Display campaigns, not Performance Max.' : 'Google Ads isn’t connected.')
+            : bracketList(aud.demographics.incomes, all.demographics.incomes, !live && aud.key !== 'all'),
       })}
       ${card({
         className: 'col-8',
@@ -625,7 +644,7 @@ export async function render(root, ctx) {
         className: 'col-4',
         title: 'Audience profile',
         subtitle: 'New vs returning users, gender and device',
-        body: `<div id="aud-newret"></div><h4 class="card-sub" style="margin:18px 0 10px">Gender <span style="color:var(--faint)">(GA4)</span></h4><ul class="aud-places">${aud.demographics.gender
+        body: `<div id="aud-newret"></div><h4 class="card-sub" style="margin:18px 0 10px">Gender <span style="color:var(--faint)">(GA4)</span></h4>${aud.demographics.gender.length ? '' : emptyState('Needs Google signals.')}<ul class="aud-places">${aud.demographics.gender
           .map((g) => `<li><div class="aud-place-row"><span>${escapeHtml(g.name)}</span><span>${pct(g.share, 0)}</span></div><div class="aud-bar"><span class="gold" style="width:${g.share.toFixed(1)}%"></span></div></li>`)
           .join('')}</ul><h4 class="card-sub" style="margin:18px 0 10px">Device</h4><ul class="aud-places">${aud.devices
           .map((dv) => `<li><div class="aud-place-row"><span>${escapeHtml(dv.name)}</span><span>${pct(dv.share, 0)}</span></div><div class="aud-bar"><span style="width:${dv.share.toFixed(1)}%"></span></div></li>`)
@@ -641,14 +660,14 @@ export async function render(root, ctx) {
       height: 320,
     })
     const ages = aud.demographics.ages
-    comboChart(root.querySelector('#aud-age'), {
+    if (ages.some((g) => g.clicks > 0)) comboChart(root.querySelector('#aud-age'), {
       categories: ages.map((g) => g.name),
       bar: { name: 'Clicks', data: ages.map((g) => g.clicks), format: 'num' },
       line: { name: 'Conv. rate', data: ages.map((g) => (g.clicks ? Number(((g.purchases / g.clicks) * 100).toFixed(2)) : 0)), format: 'pct' },
       height: 240,
     })
-    const newUsers = Math.round(t.users * aud.newUserShare)
-    donutChart(root.querySelector('#aud-newret'), { series: [newUsers, t.users - newUsers], labels: ['New', 'Returning'], height: 260 })
+    const newUsers = Math.round(t.users * (aud.newUserShare ?? 0))
+    if (aud.newUserShare != null) donutChart(root.querySelector('#aud-newret'), { series: [newUsers, t.users - newUsers], labels: ['New', 'Returning'], height: 260 })
 
     root.querySelectorAll('.aud-table tbody tr').forEach((tr, i) => {
       const key = data.audiences[i]?.key
@@ -704,7 +723,7 @@ function bindMap(root, aud) {
     if (!p) return
     const box = wrap.getBoundingClientRect()
     const c = circle.getBoundingClientRect()
-    tip.innerHTML = `<strong>${escapeHtml(p.city)}, ${escapeHtml(p.country)}</strong>${num(p.clicks)} clicks · ${num(p.purchases)} purchases · ${pct(ratio(p.purchases, p.clicks), 1)} conv.`
+    tip.innerHTML = `<strong>${escapeHtml(p.precision === 'country' ? p.city : `${p.city}, ${p.country}`)}</strong>${num(p.clicks)} clicks · ${num(p.purchases)} purchases · ${pct(ratio(p.purchases, p.clicks), 1)} conv.`
     tip.style.left = `${c.left + c.width / 2 - box.left}px`
     tip.style.top = `${c.top - box.top}px`
     tip.classList.add('show')

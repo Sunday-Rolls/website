@@ -19,7 +19,8 @@ import { extractDriveFileId, listDriveWorkbooks } from '../analytics/drive.js'
 import { buildEtsyView } from '../analytics/etsy-view.js'
 import { loadIncomeStatement } from '../analytics/income-statement.js'
 import { loadGa4CredentialsFromEnv, syncGa4ToStore } from '../analytics/ga4-sync.js'
-import { googleAdsMissingEnv } from '../analytics/google-ads.js'
+import { googleAdsMissingEnv, loadGoogleAdsCredentialsFromEnv } from '../analytics/google-ads.js'
+import { loadAudiencesView } from '../analytics/audiences.js'
 import { buildGoogleAdsView } from '../analytics/google-ads-view.js'
 import { loadGscCredentialsFromEnv, syncGscToStore } from '../analytics/gsc-sync.js'
 import {
@@ -364,6 +365,26 @@ export function createDashboardRoutes(deps: DashboardDeps) {
       ok: true,
       data: buildGoogleAdsView({ range, daily, searchTerms, connected: !googleAdsMissingEnv() }),
     })
+  })
+
+  app.get('/api/audiences', async (c) => {
+    const user = await currentUser(c, store)
+    if (!user) return c.json({ ok: false, error: 'Unauthorized' }, 401)
+    const range = rangeOrError(c)
+    if (range instanceof Response) return range
+    const ga4 = loadGa4CredentialsFromEnv()
+    if (!ga4) return c.json({ ok: true, data: { live: false, reason: 'GA4 isn’t connected (GOOGLE_SERVICE_ACCOUNT_JSON / GA4_PROPERTY_RESOURCE).' } })
+    try {
+      const data = await loadAudiencesView({
+        range,
+        ga4,
+        googleAds: loadGoogleAdsCredentialsFromEnv(),
+        fresh: c.req.query('fresh') === '1',
+      })
+      return c.json({ ok: true, data })
+    } catch (error) {
+      return c.json({ ok: false, error: error instanceof Error ? error.message : 'Could not read GA4' }, 502)
+    }
   })
 
   app.get('/api/funnel', async (c) => {
