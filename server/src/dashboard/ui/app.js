@@ -9,7 +9,7 @@ const ROUTES = [
   { name: 'products', label: 'Products', icon: 'package', group: 'MENU' },
   { name: 'inventory', label: 'Inventory', icon: 'inbox', group: 'MENU', ownRange: true },
   { name: 'marketing', label: 'Marketing', icon: 'megaphone', group: 'MENU' },
-  { name: 'etsy', label: 'Etsy', icon: 'package', group: 'MENU' },
+  { name: 'audiences', label: 'Audiences', icon: 'users', group: 'MENU' },
   { name: 'funnel', label: 'Funnel', icon: 'filter', group: 'MENU' },
   { name: 'experiments', label: 'Experiments', icon: 'flask', group: 'MENU', ownRange: true },
   { name: 'money', label: 'Income Statement', icon: 'coins', group: 'MENU', ownRange: true },
