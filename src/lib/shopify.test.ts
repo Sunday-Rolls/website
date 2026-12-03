@@ -9,7 +9,7 @@ const subcategoryOrder = ['center-shafted', 'mallet', 'oz-mezz']
 
 describe('filterProductsByCategory', () => {
   it('returns all products for the all filter', () => {
-    expect(filterProductsByCategory(placeholderProducts, 'all')).toHaveLength(24)
+    expect(filterProductsByCategory(placeholderProducts, 'all')).toHaveLength(25)
   })
 
   it('sorts all products center shafted, then mallet, then OZ like the home page', () => {
@@ -31,7 +31,7 @@ describe('filterProductsByCategory', () => {
 
   it('returns only headcovers for the headcovers filter', () => {
     const results = filterProductsByCategory(placeholderProducts, 'headcovers')
-    expect(results).toHaveLength(16)
+    expect(results).toHaveLength(17)
     expect(results.every((product) => product.category === 'headcovers')).toBe(true)
   })
 
@@ -42,7 +42,7 @@ describe('filterProductsByCategory', () => {
 
     expect(centerShafted).toHaveLength(10)
     expect(mallet).toHaveLength(4)
-    expect(ozMezz).toHaveLength(2)
+    expect(ozMezz).toHaveLength(3)
     expect(centerShafted.every((product) => product.subcategory === 'center-shafted')).toBe(true)
   })
 
