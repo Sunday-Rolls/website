@@ -1,12 +1,21 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { leadDescription } from '@/lib/product-fit-options'
+import { getReviewItems } from '@/lib/review-items'
+import { averageRating, reviewsForProduct } from '@/lib/reviews'
 import { useCart } from '@/lib/cart'
 import { getButtonLabel, usePageContent } from '@/lib/content'
 import { trackAddToCart } from '@/lib/gtm'
 import type { ShopifyProduct } from '@/lib/shopify'
 import { productSizeOptions } from '@/lib/product-sizes'
 import { Button } from '@/components/ui/Button'
+import { PutterFitSwitch } from '@/components/product/PutterFitSwitch'
 import { SizePicker } from '@/components/product/SizePicker'
+import { StickyMobileBar } from '@/components/ui/StickyMobileBar'
+import { useScrolledOutOfView } from '@/lib/use-scrolled-out-of-view'
+
+/** Matches cart.json freeShipping.threshold. */
+const FREE_SHIPPING_NOTE = 'Free shipping on orders over $100 · 30-day returns'
 
 const shopifyConfigured = Boolean(
   import.meta.env.VITE_SHOPIFY_STORE_DOMAIN && import.meta.env.VITE_SHOPIFY_STOREFRONT_TOKEN,
@@ -23,6 +32,10 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const [isAdding, setIsAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedSize, setSelectedSize] = useState<string | null>(null)
+  const [buyBlock, setBuyBlock] = useState<HTMLDivElement | null>(null)
+  const buyOutOfView = useScrolledOutOfView(buyBlock)
+  const productReviews = reviewsForProduct(getReviewItems(), product.handle)
+  const rating = productReviews.length ? averageRating(productReviews) : 0
   const sizeOptions = productSizeOptions(product)
   const needsSize = sizeOptions.length > 0
 
@@ -80,6 +93,18 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   }
 
   const busy = isAdding || isUpdating
+  const description = product.description
+    ? leadDescription(product.description, keyFeatures)
+    : ''
+
+  function handleStickyAdd() {
+    if (needsSize && !selectedSize) {
+      buyBlock?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      setError(content.sizeRequired ?? 'Choose a size first.')
+      return
+    }
+    void handleAddToCart()
+  }
 
   return (
     <div className="space-y-8">
@@ -89,10 +114,50 @@ export function ProductDetails({ product }: ProductDetailsProps) {
         {product.material ? (
           <p className="font-body text-body-small text-leather">{product.material}</p>
         ) : null}
+        {productReviews.length ? (
+          <a
+            href="#product-reviews"
+            className="inline-flex items-center gap-2 font-body text-body-small text-matte-black/80 hover:text-heritage-green"
+          >
+            <span className="text-heritage-green" aria-hidden="true">
+              {'★'.repeat(Math.round(rating))}
+            </span>
+            <span>
+              {rating.toFixed(1)} · {productReviews.length}{' '}
+              {productReviews.length === 1 ? 'review' : 'reviews'}
+            </span>
+          </a>
+        ) : null}
       </div>
 
-      {product.description ? (
-        <p className="font-body text-body text-matte-black/80">{product.description}</p>
+      <PutterFitSwitch product={product} />
+
+      <div ref={setBuyBlock} className="space-y-3">
+        {needsSize ? (
+          <SizePicker
+            label={content.sizeLabel ?? 'Size'}
+            options={sizeOptions}
+            value={selectedSize}
+            disabled={busy}
+            onChange={(size) => {
+              setSelectedSize(size)
+              setError(null)
+            }}
+          />
+        ) : null}
+        <Button onClick={() => void handleAddToCart()} disabled={busy}>
+          {busy ? getButtonLabel('addingToCart') : getButtonLabel('addToCart')}
+        </Button>
+        <p className="font-body text-body-small text-matte-black/70">{FREE_SHIPPING_NOTE}</p>
+        {error ? (
+          <p className="font-body text-body-small text-leather" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
+
+      {description ? (
+        <p className="font-body text-body text-matte-black/80">{description}</p>
       ) : null}
 
       {keyFeatures?.length ? (
@@ -131,28 +196,15 @@ export function ProductDetails({ product }: ProductDetailsProps) {
         </div>
       ) : null}
 
-      <div className="space-y-3">
-        {needsSize ? (
-          <SizePicker
-            label={content.sizeLabel ?? 'Size'}
-            options={sizeOptions}
-            value={selectedSize}
-            disabled={busy}
-            onChange={(size) => {
-              setSelectedSize(size)
-              setError(null)
-            }}
-          />
-        ) : null}
-        <Button onClick={() => void handleAddToCart()} disabled={busy}>
+      <StickyMobileBar show={buyOutOfView}>
+        <div className="min-w-0">
+          <p className="truncate font-body text-body-small text-matte-black">{product.title}</p>
+          <p className="font-body text-body font-semibold text-heritage-green">{product.price}</p>
+        </div>
+        <Button onClick={handleStickyAdd} disabled={busy} className="shrink-0 px-5">
           {busy ? getButtonLabel('addingToCart') : getButtonLabel('addToCart')}
         </Button>
-        {error ? (
-          <p className="font-body text-body-small text-leather" role="alert">
-            {error}
-          </p>
-        ) : null}
-      </div>
+      </StickyMobileBar>
     </div>
   )
 }
