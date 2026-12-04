@@ -196,7 +196,11 @@ export function ProductReviews({ product }: ProductReviewsProps) {
   }
 
   return (
-    <section className="border-t border-sand py-12 md:py-16" aria-labelledby="product-reviews-heading">
+    <section
+      id="product-reviews"
+      className="scroll-mt-24 border-t border-sand py-12 md:py-16"
+      aria-labelledby="product-reviews-heading"
+    >
       <Container className="max-w-3xl space-y-10">
         <div className="space-y-6">
           <div className="space-y-2">
