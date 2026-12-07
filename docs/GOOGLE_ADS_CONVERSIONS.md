@@ -39,9 +39,12 @@ Orders placed before this shipped can't be uploaded: their click IDs were never 
    `GOOGLE_ADS_CONVERSION_LOOKBACK_DAYS` (default 7).
 3. Check the deploy log for `Google Ads conversion upload: on`, and an hour later for a run line.
 4. Once uploads show in Google Ads (allow ~a day), make **Purchase (Shopify upload)** the primary
-   purchase action and set **Purchase v2** to secondary, so a sale isn't counted twice.
+   purchase action and set the current primary to secondary, so a sale isn't counted twice.
+   Since 2026-12-07 the primary is **GA4 Web Purchase** (imported from GA4, id `7395912431`);
+   **Purchase v2** (the checkout pixel, `7452675971`) is secondary. Compare the three for a week
+   before settling on one.
 
 ## Revert
 
-Set `GOOGLE_ADS_CONVERSION_UPLOAD_MINUTES=0` (or remove the action id), make Purchase v2 primary
-again. The cart attribute is harmless on its own.
+Set `GOOGLE_ADS_CONVERSION_UPLOAD_MINUTES=0` (or remove the action id), and make GA4 Web Purchase
+(or Purchase v2) primary again. The cart attribute is harmless on its own.
