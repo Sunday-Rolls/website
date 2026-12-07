@@ -15,6 +15,11 @@ import { loadShopifyCredentialsFromEnv } from './analytics/shopify.js'
 import { createMerchantSyncRunnerFromEnv } from './merchant/merchant-scheduler.js'
 import { AUTO_SYNC_SOURCES, createAutoSync, defaultAutoSyncSources } from './dashboard/auto-sync.js'
 import { reportsSheetMissingEnv } from './analytics/reports-sheet.js'
+import {
+  conversionUploadMissingEnv,
+  loadConversionUploadConfigFromEnv,
+  startConversionUploads,
+} from './analytics/google-ads-conversions.js'
 
 const config = loadConfig()
 const { sendContactEmail } = createMailer(config)
@@ -125,6 +130,22 @@ if (merchant.runner) {
   console.log(`Merchant Center sync: on (account ${merchant.config.merchantId})`)
 } else {
   console.log(`Merchant Center sync: off (${merchant.reason})`)
+}
+
+// Google Ads purchase uploads: orders carrying a Google click ID go back to Google Ads so the
+// campaigns get credit for the sales (docs/GOOGLE_ADS_CONVERSIONS.md).
+const conversionConfig = loadConversionUploadConfigFromEnv()
+if (conversionConfig && shopify) {
+  const stop = startConversionUploads({ config: conversionConfig, shopify })
+  console.log(
+    stop
+      ? `Google Ads conversion upload: on (every ${conversionConfig.intervalMs / 60_000} min, last ${conversionConfig.lookbackDays} days of orders)`
+      : 'Google Ads conversion upload: off (GOOGLE_ADS_CONVERSION_UPLOAD_MINUTES=0)',
+  )
+} else {
+  console.log(
+    `Google Ads conversion upload: off (missing ${[conversionUploadMissingEnv(), !shopify && 'Shopify credentials'].filter(Boolean).join(', ')})`,
+  )
 }
 
 // Reports sheet: besides running after each dashboard sync, refresh every few hours on its own

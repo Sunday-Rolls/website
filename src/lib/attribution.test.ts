@@ -26,8 +26,14 @@ const DAY = 24 * 60 * 60 * 1000
 describe('touchFromLanding', () => {
   it('reads UTM tags and notes the click id type', () => {
     expect(touchFromLanding('?utm_source=google&utm_medium=cpc&utm_campaign=PMax&gclid=abc', '', 1)).toEqual({
-      source: 'google', medium: 'cpc', campaign: 'PMax', click: 'gclid', at: 1,
+      source: 'google', medium: 'cpc', campaign: 'PMax', click: 'gclid', clickId: 'abc', at: 1,
     })
+  })
+  it('keeps the value of Google click IDs only, and only when it looks like one', () => {
+    expect(touchFromLanding('?gbraid=0AAAAA-x_y.z', '', 1)?.clickId).toBe('0AAAAA-x_y.z')
+    expect(touchFromLanding('?fbclid=x', '', 1)?.clickId).toBeUndefined()
+    expect(touchFromLanding('?gclid=%3Cscript%3E', '', 1)?.clickId).toBeUndefined()
+    expect(touchFromLanding(`?gclid=${'a'.repeat(600)}`, '', 1)?.clickId).toBeUndefined()
   })
   it('maps a bare click id to its network', () => {
     expect(touchFromLanding('?fbclid=x', '', 1)).toMatchObject({ source: 'facebook', medium: 'paid', click: 'fbclid' })
@@ -48,7 +54,13 @@ describe('captureAttribution + cartAttributes', () => {
       { key: '_sr_source', value: 'google' },
       { key: '_sr_medium', value: 'cpc' },
       { key: '_sr_click', value: 'gclid' },
+      { key: '_sr_gclid', value: 'abc' },
     ])
+  })
+  it('sends no click ID value for touches stored before it was kept', () => {
+    const storage = memoryStorage()
+    storage.setItem('sr_attribution', JSON.stringify({ source: 'google', medium: 'cpc', campaign: '', click: 'gclid', at: 1000 }))
+    expect(cartAttributes(storage, 2000).map((a) => a.key)).toEqual(['_sr_source', '_sr_medium', '_sr_click'])
   })
   it('keeps an ad click over a later plain referral, and expires after 30 days', () => {
     const storage = memoryStorage()

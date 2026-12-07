@@ -292,6 +292,7 @@ describe('cart attributes', () => {
       { key: '_sr_source', value: 'google' },
       { key: '_sr_medium', value: 'cpc' },
       { key: '_sr_click', value: 'gclid' },
+      { key: '_sr_gclid', value: 'abc' },
       { key: '_sr_vid', value: VID },
     ])
     markCartStamped('cart-1')
