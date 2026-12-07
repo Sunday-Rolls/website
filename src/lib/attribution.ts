@@ -11,8 +11,14 @@ export type Touch = {
   source: string
   medium: string
   campaign: string
-  /** Which click ID was on the landing URL (gclid, fbclid, ...), not its value. */
+  /** Which click ID was on the landing URL (gclid, fbclid, ...). */
   click: string
+  /**
+   * The Google click ID's value (gclid / gbraid / wbraid only). contact-api sends it back to
+   * Google Ads with the order (server/src/analytics/google-ads-conversions.ts), because the
+   * checkout pixel can't see which ad was clicked. Absent on touches stored before this existed.
+   */
+  clickId?: string
   /** ms since epoch */
   at: number
 }
@@ -20,6 +26,12 @@ export type Touch = {
 const STORAGE_KEY = 'sr_attribution'
 const STAMPED_KEY = 'sr_attribution_cart'
 const WINDOW_MS = 30 * 24 * 60 * 60 * 1000
+
+/** Click IDs whose value goes back to Google Ads with the order. */
+export const GOOGLE_CLICK_IDS = ['gclid', 'gbraid', 'wbraid'] as const
+
+/** Google click IDs are URL-safe and well under this; anything longer isn't one. */
+const MAX_CLICK_ID = 512
 
 const CLICK_IDS: Record<string, { source: string; medium: string }> = {
   gclid: { source: 'google', medium: 'cpc' },
@@ -42,13 +54,16 @@ export function touchFromLanding(search: string, referrer: string, now: number):
   const click = Object.keys(CLICK_IDS).find((k) => params.get(k)) ?? ''
   const utmSource = clean(params.get('utm_source'))
   if (utmSource || click) {
-    return {
+    const touch: Touch = {
       source: utmSource || CLICK_IDS[click].source,
       medium: clean(params.get('utm_medium')) || (click ? CLICK_IDS[click].medium : ''),
       campaign: clean(params.get('utm_campaign')),
       click,
       at: now,
     }
+    const clickId = googleClickIdValue(click, params.get(click))
+    if (clickId) touch.clickId = clickId
+    return touch
   }
   if (!referrer) return null
   try {
@@ -58,6 +73,12 @@ export function touchFromLanding(search: string, referrer: string, now: number):
   } catch {
     return null
   }
+}
+
+function googleClickIdValue(click: string, raw: string | null): string {
+  if (!(GOOGLE_CLICK_IDS as readonly string[]).includes(click)) return ''
+  const value = (raw ?? '').trim()
+  return value && value.length <= MAX_CLICK_ID && /^[\w.~-]+$/.test(value) ? value : ''
 }
 
 function read(storage: Storage, now: number): Touch | null {
@@ -117,7 +138,9 @@ export function cartAttributes(
     { key: '_sr_medium', value: touch.medium },
     { key: '_sr_campaign', value: touch.campaign },
     { key: '_sr_click', value: touch.click },
-  ].filter((a) => a.value)
+    // e.g. `_sr_gclid`: the value Google Ads needs to credit the sale to the ad click.
+    { key: touch.clickId ? `_sr_${touch.click}` : '', value: touch.clickId ?? '' },
+  ].filter((a) => a.key && a.value)
 }
 
 /**
