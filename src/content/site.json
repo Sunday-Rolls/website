@@ -7,6 +7,10 @@
     "detail": "Through Cyber Monday · Taken off at checkout, no code needed",
     "cta": { "label": "Shop the sale", "href": "/shop" }
   },
+  "holidayTheme": {
+    "startsAt": "2026-12-10T00:00:00-06:00",
+    "endsAt": "2027-01-02T00:00:00-06:00"
+  },
   "brand": {
     "name": "Sunday Rolls",
     "shortName": "SR",
@@ -25,7 +29,8 @@
       { "label": "Apparel", "href": "/shop?category=apparel" },
       { "label": "Center Shafted", "href": "/shop?category=center-shafted" },
       { "label": "Mallet", "href": "/shop?category=mallet" },
-      { "label": "OZ1i & Mezz.1", "href": "/shop?category=oz-mezz" }
+      { "label": "OZ1i & Mezz.1", "href": "/shop?category=oz-mezz" },
+      { "label": "Golf Gift Guide", "href": "/golf-gifts" }
     ],
     "footerCompany": [
       { "label": "About", "href": "/about" },

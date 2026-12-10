@@ -16,9 +16,9 @@ export function NotFoundPage() {
 
   return (
     <Container className="flex min-h-[60vh] flex-col items-center justify-center gap-6 py-section-y text-center">
-      <p className="font-body text-label uppercase tracking-widest text-leather">
+      <h1 className="font-body text-label uppercase tracking-widest text-leather">
         {content.title}
-      </p>
+      </h1>
       <p className="font-display text-[clamp(4rem,12vw,7rem)] leading-none text-heritage-green">
         {content.code}
       </p>

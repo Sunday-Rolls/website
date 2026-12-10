@@ -82,6 +82,18 @@ export interface ShopifyProduct {
   variants?: ProductVariant[]
   /** Sizes from the catalog, shown before Shopify answers (apparel). */
   sizes?: string[]
+  /** Shopify SKU of the first variant (product-catalog.json), for structured data. */
+  sku?: string
+  /** Hand-written search title / meta description (product-catalog.json). */
+  seoTitle?: string
+  metaDescription?: string
+  /** Longer copy from product-catalog.json shown under the gallery; may hold [label](/path) links. */
+  details?: ProductDetailsCopy
+}
+
+export interface ProductDetailsCopy {
+  heading: string
+  paragraphs: string[]
 }
 
 export interface CartLineItem {

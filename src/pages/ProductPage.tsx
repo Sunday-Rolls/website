@@ -16,6 +16,7 @@ import type { ShopifyProduct } from '@/lib/shopify'
 import { ProductDetails } from '@/components/product/ProductDetails'
 import { ProductFitDetails } from '@/components/product/ProductFitDetails'
 import { ProductGallery } from '@/components/product/ProductGallery'
+import { ProductLongDescription } from '@/components/product/ProductLongDescription'
 import { ProductReviews } from '@/components/product/ProductReviews'
 import { ProductStory } from '@/components/product/ProductStory'
 import { Container } from '@/components/ui/Container'
@@ -53,6 +54,10 @@ export function ProductPage() {
             features: known.features ?? item.features,
             dimensionsDisplay: known.dimensionsDisplay ?? item.dimensionsDisplay,
             sizes: known.sizes ?? item.sizes,
+            sku: item.sku ?? known.sku,
+            seoTitle: known.seoTitle,
+            metaDescription: known.metaDescription,
+            details: known.details,
           }
         }
         setProduct(resolved)
@@ -115,6 +120,7 @@ export function ProductPage() {
         <ProductGallery product={product} />
         <ProductDetails product={product} />
       </Container>
+      <ProductLongDescription product={product} />
       <ProductFitDetails product={product} />
       <ProductReviews product={product} />
       <ProductStory />

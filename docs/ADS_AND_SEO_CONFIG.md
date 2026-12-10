@@ -14,6 +14,24 @@ What is configured outside this repo (Tag Manager, Google Ads, Merchant Center, 
 | Meta Pixel | `1274109674861464` | Events Manager | Not checked |
 | Reddit Pixel | `a2_k15k2zr8av7g` (Railway `website` → `VITE_REDDIT_PIXEL_ID`, and the custom pixel) | [ads.reddit.com](https://ads.reddit.com) → Events Manager | Not checked |
 
+## Change log: 2026-12-07
+
+### Google Ads purchase uploads
+
+- Google Ads counted ~2 purchases from 2026-11-30 to 12-07 while Shopify had 6 orders from Google ad clicks: the checkout pixel can't see the click. The cart now carries the click ID (`_sr_gclid` / `_sr_gbraid` / `_sr_wbraid`) and contact-api uploads those orders to Google Ads hourly. Setup and revert: [GOOGLE_ADS_CONVERSIONS.md](./GOOGLE_ADS_CONVERSIONS.md).
+- Google Ads purchase goal: **GA4 Web Purchase** (`7395912431`, imported from GA4 property `513898453`) is now the primary purchase action; **Purchase v2** (`7452675971`, checkout pixel) was switched to secondary. GA4 credits sales to the ad visit through the `_sr_ga_cid` / `_sr_ga_sid` cart attributes. Revert in Google Ads → Goals → each action → Settings → Action optimization.
+
+## Change log: 2026-12-01
+
+### SEO fixes after the Semrush audit (2026-11-26)
+
+- **One H1 per page.** `/about/` and `/contact/` had no H1 in their HTML (the shells' hidden copy was empty). `scripts/emit-spa-shells.mjs` now writes each page's heading and copy; the rendered pages say "About Sunday Rolls Golf" and "Contact Sunday Rolls Golf". The cart, thank-you and 404 pages have one too.
+- **Structured data in the HTML.** Product JSON-LD now has `brand: "Sunday Rolls Golf"`, `sku` (from `sku` in `product-catalog.json`, copied from Shopify) and `offers.availability` (InStock unless the catalog sets `"available": false`; the app swaps in live stock). Product, collection, shop, about, contact and gift-guide pages get a `BreadcrumbList`. Organization is in `index.html`.
+- **Copy.** Collection pages have a `body` (headings + paragraphs) under the grid and longer FAQs (`src/content/pages/collections.json`). Products can have `details`, `seoTitle` and `metaDescription` in `product-catalog.json` (the seven towels, Coin Collector and the SR Tee do). The shop page has an `intro` with links. Links in copy are written `[label](/path)`.
+- **Gift guide** at `/golf-gifts/` (`src/content/pages/gift-guide.json`), linked from the footer's Shop column, the crawler nav, `sitemap.xml` and `llms.txt`.
+- **Redirect.** `/shop/p/the-tee` now 301s to `/products/sr-tee-black/` (`PRODUCT_ALIASES` in `scripts/lib/legacy-redirects.mjs`).
+- **HSTS.** `serve-spa.mjs` sends `Strict-Transport-Security: max-age=31536000; includeSubDomains` on every response. Semrush saw no header on `https://sundayrollsgolf.com/`, which means that response doesn't come from this server (most likely a Cloudflare redirect to `www`). Set it in Cloudflare: **SSL/TLS → Edge Certificates → HTTP Strict Transport Security (HSTS) → Enable HSTS**, Max Age 12 months, Apply HSTS policy to subdomains on, Preload off. It only applies to proxied (orange-cloud) records. Revert by turning it off there and removing `; includeSubDomains` from `HSTS_HEADER`.
+
 ## Change log: 2026-11-24
 
 ### Reddit Pixel
@@ -207,7 +225,7 @@ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' 'https://www.sundayroll
 
 Expected:
 - robots.txt points at the www sitemap.
-- The sitemap has 27 or more URLs.
+- The sitemap has 32 or more URLs.
 - The product's canonical is its own www URL.
 - The old towel URL returns `301 …/products/golf-towel-green-stripe/?gclid=x`.
 

@@ -4,6 +4,16 @@
  */
 import { inferProductHandleFromListing } from './infer-product-handle.mjs'
 
+/**
+ * Old Squarespace product slugs that no word-matching rule can place.
+ * `the-tee` was the SR tee's page; the black SR tee is the only tee sold.
+ */
+const PRODUCT_ALIASES = {
+  'the-tee': 'sr-tee-black',
+  'the-sr-tee': 'sr-tee-black',
+  'sr-tee': 'sr-tee-black',
+}
+
 const PAGE_ALIASES = {
   '/about-us': '/about/',
   '/our-story': '/about/',
@@ -36,6 +46,8 @@ function targetFor(path, handles) {
   if (product) {
     const slug = decodeURIComponent(product[1])
     if (handles.has(slug)) return `/products/${slug}/`
+    const alias = PRODUCT_ALIASES[slug]
+    if (alias && handles.has(alias)) return `/products/${alias}/`
     const reordered = sameWords(slug, handles)
     if (reordered) return `/products/${reordered}/`
     const inferred = inferProductHandleFromListing(slug.replace(/-/g, ' '))

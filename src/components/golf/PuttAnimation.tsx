@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useHolidayTheme } from '@/lib/holiday-theme'
 import { usePrefersReducedMotion } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
@@ -11,11 +12,14 @@ const ACCENT = 'var(--color-soft-gold)'
 const PUTT_LINE = 'M96 136 C180 162 300 100 390 126'
 const FLAG = 'M395 36 Q413 38 430 45 Q413 51 395 57 Z'
 const FLAG_WAVE = 'M395 36 Q411 42 430 42 Q411 55 395 57 Z'
+const HOLIDAY_RED = '#b3342c'
+const HOLIDAY_FUR = '#f6efe0'
 
 /** A putter taps the ball along a breaking line into the cup, on a loop. */
 export function PuttAnimation({ className }: { className?: string }) {
   const svgRef = useRef<SVGSVGElement>(null)
   const reducedMotion = usePrefersReducedMotion()
+  const holiday = useHolidayTheme()
 
   useEffect(() => {
     const svg = svgRef.current
@@ -58,10 +62,29 @@ export function PuttAnimation({ className }: { className?: string }) {
             keyTimes="0;0.66;0.67;0.8;1"
           />
         </circle>
-        <path d="M395 126 V36" stroke={INK} strokeWidth="2.5" />
-        <path d={FLAG} fill={ACCENT} stroke="none">
-          <animate attributeName="d" dur="1.6s" repeatCount="indefinite" values={`${FLAG};${FLAG_WAVE};${FLAG}`} />
-        </path>
+        {holiday ? (
+          // Candy-cane pin with a red flag, and a little Santa hat on top.
+          <>
+            <path d="M395 126 V36" stroke={INK} strokeWidth="5.5" />
+            <path d="M395 126 V36" stroke={HOLIDAY_FUR} strokeWidth="3.5" />
+            <path d="M395 126 V36" stroke={HOLIDAY_RED} strokeWidth="3.5" strokeDasharray="5 5" strokeLinecap="butt" />
+            <path d={FLAG} fill={HOLIDAY_RED} stroke="none">
+              <animate attributeName="d" dur="1.6s" repeatCount="indefinite" values={`${FLAG};${FLAG_WAVE};${FLAG}`} />
+            </path>
+            <g stroke={INK} strokeWidth="1.5" strokeLinejoin="round">
+              <path d="M388 31 C388 22 394 16 401 17 C407 18 410 23 411 28 L404 29 Z" fill={HOLIDAY_RED} />
+              <path d="M386 33 C386 29 392 28 397 28 C402 28 405 29 405 32 C405 35 401 35 397 35 C391 35 386 37 386 33 Z" fill={HOLIDAY_FUR} />
+              <circle cx="411" cy="30" r="3" fill={HOLIDAY_FUR} />
+            </g>
+          </>
+        ) : (
+          <>
+            <path d="M395 126 V36" stroke={INK} strokeWidth="2.5" />
+            <path d={FLAG} fill={ACCENT} stroke="none">
+              <animate attributeName="d" dur="1.6s" repeatCount="indefinite" values={`${FLAG};${FLAG_WAVE};${FLAG}`} />
+            </path>
+          </>
+        )}
 
         <g stroke={INK}>
           <path d="M58 20 L80 132" strokeWidth="3" />

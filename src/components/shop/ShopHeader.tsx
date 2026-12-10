@@ -1,5 +1,6 @@
 import { usePageContent } from '@/lib/content'
 import { Container } from '@/components/ui/Container'
+import { LinkedText } from '@/components/ui/LinkedText'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { shopAssets } from '@/assets'
 
@@ -25,6 +26,11 @@ export function ShopHeader() {
 
       <Container className="relative py-12 md:py-16">
         <PageHeader title={content.header.title} subtitle={content.header.subtitle} />
+        {content.intro ? (
+          <p className="mt-4 max-w-3xl font-body text-body text-matte-black/80">
+            <LinkedText text={content.intro} />
+          </p>
+        ) : null}
       </Container>
     </section>
   )

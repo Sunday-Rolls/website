@@ -1,418 +1,227 @@
-// Money: profit and loss for a chosen month and the year to date, revenue by channel, unit
-// economics, monthly revenue by channel and the cash forecast. Data: GET /api/pnl?year=&month=.
-// This page has its own year/month picker; the global date range does not apply here.
-import { areaChart, barChart } from '../lib/charts.js'
-import { card, emptyState, escapeHtml, icon, kpiCard, money, moneyExact, pct, segmented } from '../lib/ui.js'
-
-const STORE_TZ = 'America/Chicago'
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-const CHANNELS = [
-  { key: 'etsy', label: 'Etsy' },
-  { key: 'squarespace', label: 'Squarespace' },
-  { key: 'shopify', label: 'Website (Shopify)' },
-  { key: 'ebay', label: 'eBay' },
-  { key: 'other', label: 'In person & other' },
-]
+// Income Statement (route #/money): the profit and loss from the Sunday Rolls Reports sheet's
+// "P&L" tab, shown exactly as the sheet has it, with summary cards and charts drawn from its rows.
+// Data: GET /api/income-statement. The month window is chosen in the sheet (cell B2), so this page
+// ignores the global date range.
+import { barChart, comboChart } from '../lib/charts.js'
+import { card, emptyState, escapeHtml, icon, money, notConnected } from '../lib/ui.js'
 
 const isNum = (n) => typeof n === 'number' && Number.isFinite(n)
-
-function storeToday() {
-  const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone: STORE_TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
-    .format(new Date())
-    .split('-')
-    .map(Number)
-  return { year: y, month: m }
-}
-
-// Kept between renders so Refresh and navigation keep the chosen month.
-let selected = null
-
-function currentSelection() {
-  if (!selected) selected = storeToday()
-  return selected
-}
-
-const monthKey = ({ year, month }) => `${year}-${String(month).padStart(2, '0')}`
-
-function monthLabel(key, { short = false } = {}) {
-  const [y, m] = key.split('-').map(Number)
-  const name = MONTHS[m - 1] ?? key
-  return short ? `${name.slice(0, 3)} ’${String(y).slice(2)}` : `${name} ${y}`
-}
-
-function dayLabel(iso) {
-  const [y, m, d] = iso.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' })
-}
-
-function titleCase(s) {
-  return String(s ?? '')
-    .toLowerCase()
-    .replace(/\b([a-z])/g, (c) => c.toUpperCase())
-}
+const norm = (s) => String(s ?? '').trim().toLowerCase()
 
 function injectStyles() {
-  if (document.getElementById('style-money')) return
+  if (document.getElementById('style-income')) return
   const style = document.createElement('style')
-  style.id = 'style-money'
+  style.id = 'style-income'
   style.textContent = `
-.money-picker { display: flex; flex-wrap: wrap; gap: 8px; }
-.money-picker select {
-  height: 40px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
-  background: var(--card); color: var(--ink); font-size: 14px; box-shadow: var(--shadow-xs);
-}
-.money-picker select:focus { outline: none; border-color: var(--brand-300); box-shadow: var(--ring); }
-.money-note { font-size: 14px; line-height: 22px; color: var(--muted); }
-.money-note a { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 500; white-space: nowrap; }
-.money-note a:hover { text-decoration: underline; }
-.money-statement tr.is-section td {
-  padding-top: 20px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
-  text-transform: uppercase; color: var(--faint);
-}
-.money-statement tbody tr.is-section:first-child td { padding-top: 12px; }
-.money-statement tr.is-total td { color: var(--ink); font-weight: 600; background: var(--surface-2); }
-.money-statement tr.is-total td:first-child { border-radius: 8px 0 0 8px; padding-left: 12px; }
-.money-statement tr.is-total td:last-child { border-radius: 0 8px 8px 0; padding-right: 12px; }
-.money-statement td:first-child { font-weight: 400; }
-.money-statement .neg { color: var(--down); }
-.money-statement tr.is-total .neg { color: var(--down); }
-.money-units { list-style: none; margin: 0; padding: 0; }
-.money-units li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-soft); }
-.money-units li:last-child { border-bottom: 0; }
-.money-units .u-name { font-size: 14px; font-weight: 500; color: var(--ink); }
-.money-units .u-sub { display: block; font-size: 12px; color: var(--muted); }
-.money-units .u-vals { text-align: right; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.money-units .u-vals strong { display: block; color: var(--ink); font-weight: 600; }
-.money-table-note { margin-top: 16px; font-size: 12px; color: var(--muted); }
-.money-cash-table { margin-top: 16px; }
-[data-page="money"] .table td { white-space: nowrap; }
+.is-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.is-head p { font-size: 14px; line-height: 22px; color: var(--muted); }
+.is-head strong { color: var(--ink); font-weight: 600; }
+.is-open { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 500; box-shadow: var(--shadow-xs); }
+.is-open:hover { border-color: var(--brand-300); }
+.is-tip { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); font-size: 14px; line-height: 21px; }
+.is-tip .icon { margin-top: 1px; }
+.is-kpi { display: flex; flex-direction: column; gap: 6px; padding: 20px; }
+.is-kpi .k-label { font-size: 14px; color: var(--muted); }
+.is-kpi .k-value { font-size: 28px; font-weight: 600; color: var(--ink); line-height: 1.2; }
+.is-kpi .k-sub { font-size: 13px; color: var(--muted); }
+.is-spark { display: flex; align-items: flex-end; gap: 3px; height: 36px; margin-top: 8px; }
+.is-spark span { flex: 1; border-radius: 2px; background: var(--chart-3); min-height: 3px; }
+.is-spark span.neg { background: var(--down); }
+.is-statement { font-variant-numeric: tabular-nums; }
+.is-statement th, .is-statement td { white-space: nowrap; text-align: right; }
+.is-statement th:first-child, .is-statement td:first-child { text-align: left; }
+.is-statement td:first-child { padding-left: 20px; color: var(--ink); }
+.is-statement tr.is-section td { padding-top: 20px; font-size: 12px; font-weight: 600; letter-spacing: 0.05em; color: var(--faint); padding-left: 8px; }
+.is-statement tr.is-total td { background: var(--surface-2); color: var(--ink); font-weight: 600; }
+.is-statement tr.is-total td:first-child { padding-left: 12px; }
+.is-statement tr.is-percent td { font-size: 12px; font-style: italic; color: var(--muted); }
+.is-statement td.neg { color: var(--down); }
+.is-statement .c-ttm { font-weight: 600; }
+.is-statement .c-cur { box-shadow: inset 2px 0 0 var(--accent); }
+.is-foot { margin-top: 14px; font-size: 12px; color: var(--muted); }
 `
   document.head.appendChild(style)
 }
 
-// ---------- Pieces ----------
-
-function picker(sel) {
-  const today = storeToday()
-  const years = []
-  for (let y = today.year; y >= today.year - 3; y -= 1) years.push(y)
-  if (!years.includes(sel.year)) years.push(sel.year)
-  const yearOpts = years
-    .sort((a, b) => b - a)
-    .map((y) => `<option value="${y}"${y === sel.year ? ' selected' : ''}>${y}</option>`)
-    .join('')
-  const monthOpts = MONTHS.map((name, i) => {
-    const m = i + 1
-    const future = sel.year === today.year && m > today.month
-    return `<option value="${m}"${m === sel.month ? ' selected' : ''}${future ? ' disabled' : ''}>${name}</option>`
-  }).join('')
-  return `<div class="money-picker">
-  <select id="money-month" aria-label="Month">${monthOpts}</select>
-  <select id="money-year" aria-label="Year">${yearOpts}</select>
-</div>`
-}
-
-function statementRow(rows, label) {
-  return rows.find((r) => r.label === label)
-}
-
-function kpis(data, monthName) {
-  const k = data.kpis ?? {}
-  const rows = data.incomeStatement ?? []
-  const revenue = statementRow(rows, 'Total revenue')
-  const gross = statementRow(rows, 'Gross profit')
-  const opex = statementRow(rows, 'Total operating expenses')
-  const net = statementRow(rows, 'Net income')
-  const lastYear = data.year - 1
-  const cashAsOf = k.cashAsOf
-  const through = k.comparedThrough ? `${lastYear} through ${dayLabel(k.comparedThrough)}` : `${lastYear}`
-  return [
-    kpiCard({
-      icon: 'coins',
-      label: `Revenue, ${data.year} so far`,
-      value: money(k.revenueYtd?.value),
-      delta: k.revenueYtd,
-      className: 'col-3',
-      hint: [
-        revenue ? `${monthName}: ${money(revenue.monthAmount)}` : '',
-        isNum(k.revenueYtd?.previous) && k.revenueYtd.previous > 0 ? `${money(k.revenueYtd.previous)} in ${through}` : '',
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    }),
-    kpiCard({
-      icon: 'trend',
-      label: 'Gross margin, year to date',
-      value: pct(k.grossMarginYtd?.value),
-      delta: k.grossMarginYtd,
-      deltaFormat: 'pts',
-      className: 'col-3',
-      hint: gross
-        ? `${money(gross.ytdAmount)} gross profit · ${monthName}: ${money(gross.monthAmount)}${k.cogsEstimated ? ' · product cost estimated at $15/unit' : ''}`
-        : 'Revenue minus the cost of making the product',
-    }),
-    kpiCard({
-      icon: 'wallet',
-      label: 'Net profit, year to date',
-      value: money(k.netIncomeYtd?.value),
-      delta: k.netIncomeYtd,
-      className: 'col-3',
-      hint: [
-        opex ? `After ${money(Math.abs(opex.ytdAmount))} of operating expenses` : '',
-        net ? `${monthName}: ${money(net.monthAmount)}` : '',
-        isNum(k.netIncomeYtd?.previous) ? `${money(k.netIncomeYtd.previous)} in ${through}` : '',
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    }),
-    kpiCard({
-      icon: 'receipt',
-      label: 'Cash on hand',
-      value: money(k.cashOnHand),
-      className: 'col-3',
-      hint: cashAsOf ? `Cash forecast balance at the end of ${dayLabel(cashAsOf)}` : 'No completed month in the cash forecast yet',
-    }),
-  ].join('')
-}
-
-function amountCell(n) {
-  if (!isNum(n)) return '—'
-  return n < 0 ? `<span class="neg">${escapeHtml(moneyExact(n))}</span>` : escapeHtml(moneyExact(n))
-}
-
-function statementTable(data, monthName) {
-  const rows = data.incomeStatement ?? []
-  if (!rows.length) return emptyState('No income statement for this year yet.')
-  let lastSection = ''
-  const body = []
-  for (const row of rows) {
-    if (row.section !== lastSection) {
-      body.push(`<tr class="is-section"><td colspan="5">${escapeHtml(titleCase(row.section))}</td></tr>`)
-      lastSection = row.section
-    }
-    body.push(`<tr class="${row.emphasize ? 'is-total' : ''}">
-  <td>${escapeHtml(row.label)}</td>
-  <td class="align-right">${data.month ? amountCell(row.monthAmount) : '—'}</td>
-  <td class="align-right">${row.monthPct == null || !data.month ? '—' : pct(row.monthPct)}</td>
-  <td class="align-right">${amountCell(row.ytdAmount)}</td>
-  <td class="align-right">${row.ytdPct == null ? '—' : pct(row.ytdPct)}</td>
-</tr>`)
+function rowFinder(rows) {
+  return (...labels) => {
+    const want = labels.map(norm)
+    return rows.find((r) => r.kind !== 'section' && want.includes(norm(r.label)))
   }
-  return `<div class="table-wrap"><table class="table money-statement">
-  <thead><tr>
-    <th>Line item</th>
-    <th class="align-right">${escapeHtml(monthName)}</th>
-    <th class="align-right">% of revenue</th>
-    <th class="align-right">${escapeHtml(String(data.year))} to date</th>
-    <th class="align-right">% of revenue</th>
-  </tr></thead>
-  <tbody>${body.join('')}</tbody>
-</table></div>
-<p class="money-table-note">Cost of goods and operating expenses come from the Expenses sheet in the dashboard workbook.</p>`
 }
 
-function channelTable(data) {
-  const rows = data.revenueByChannel ?? []
-  if (!rows.length) return emptyState(`No sales recorded in ${data.year} yet.`)
-  const body = rows
-    .map(
-      (c) => `<tr>
-  <td>${escapeHtml(c.channel)}</td>
-  <td class="align-right">${escapeHtml(money(c.revenue))}</td>
-  <td class="align-right"><span class="share-bar"><span class="track"><span class="fill" style="width:${Math.max(0, Math.min(100, c.share ?? 0)).toFixed(1)}%"></span></span>${escapeHtml(pct(c.share))}</span></td>
-  <td class="align-right">${escapeHtml(money(c.revenuePerUnit))}</td>
-</tr>`,
-    )
-    .join('')
-  return `<div class="table-wrap"><table class="table">
-  <thead><tr><th>Channel</th><th class="align-right">Revenue</th><th class="align-right">Share</th><th class="align-right">Per unit</th></tr></thead>
-  <tbody>${body}</tbody>
-</table></div>`
+const valueAt = (row, i) => (row && i != null ? row.cells[i]?.value ?? null : null)
+const textAt = (row, i) => (row && i != null ? row.cells[i]?.text || '—' : '—')
+
+function spark(values) {
+  const nums = values.map((v) => (isNum(v) ? v : 0))
+  const max = Math.max(...nums.map(Math.abs), 0)
+  if (!max) return ''
+  return `<div class="is-spark" aria-hidden="true">${nums
+    .map((v) => `<span class="${v < 0 ? 'neg' : ''}" style="height:${Math.max(3, Math.round((Math.abs(v) / max) * 36))}px"></span>`)
+    .join('')}</div>`
 }
 
-function unitList(data) {
-  const rows = data.revenueByChannel ?? []
-  if (!rows.length) return emptyState('No unit sales yet.')
-  return `<ul class="money-units">${rows
-    .map((c) => {
-      const keep = c.revenuePerUnit > 0 ? (c.profitPerUnit / c.revenuePerUnit) * 100 : null
-      return `<li>
-  <span><span class="u-name">${escapeHtml(c.channel)}</span><span class="u-sub">${escapeHtml(money(c.revenuePerUnit))} average sale</span></span>
-  <span class="u-vals"><strong>${escapeHtml(moneyExact(c.profitPerUnit))} profit</strong>${keep == null ? '' : `${escapeHtml(pct(keep, 0))} kept`}</span>
-</li>`
+function kpi({ label, value, sub, series }) {
+  return `<article class="card is-kpi col-4">
+  <span class="k-label">${escapeHtml(label)}</span>
+  <span class="k-value">${escapeHtml(value)}</span>
+  ${sub ? `<span class="k-sub">${escapeHtml(sub)}</span>` : ''}
+  ${series ? spark(series) : ''}
+</article>`
+}
+
+function statementTable(st) {
+  const cur = st.monthColumns[st.monthColumns.length - 1]
+  const cls = (i) => [i === st.ttmColumn ? 'c-ttm' : '', i === cur ? 'c-cur' : ''].filter(Boolean).join(' ')
+  const head = `<tr><th scope="col">Line</th>${st.columns
+    .map((c, i) => `<th scope="col" class="${cls(i)}">${escapeHtml(c)}</th>`)
+    .join('')}</tr>`
+  const body = st.rows
+    .map((r) => {
+      if (r.kind === 'section') return `<tr class="is-section"><td colspan="${st.columns.length + 1}">${escapeHtml(r.label)}</td></tr>`
+      const cells = r.cells
+        .map((c, i) => {
+          const neg = isNum(c.value) && c.value < 0 ? 'neg' : ''
+          return `<td class="${[neg, cls(i)].filter(Boolean).join(' ')}">${escapeHtml(c.text)}</td>`
+        })
+        .join('')
+      const title = r.source ? ` title="Source: ${escapeHtml(r.source)}"` : ''
+      return `<tr class="is-${r.kind}"><td${title}>${escapeHtml(r.label)}</td>${cells}</tr>`
     })
-    .join('')}</ul>`
-}
-
-function monthlyTable(months, channels) {
-  const head = channels.map((c) => `<th class="align-right">${escapeHtml(c.label)}</th>`).join('')
-  const body = months
-    .map(
-      (m) => `<tr><td>${escapeHtml(monthLabel(m.month))}</td>${channels
-        .map((c) => `<td class="align-right">${escapeHtml(money(m[c.key]))}</td>`)
-        .join('')}<td class="align-right"><strong>${escapeHtml(money(m.total))}</strong></td></tr>`,
-    )
     .join('')
-  return `<div class="table-wrap"><table class="table">
-  <thead><tr><th>Month</th>${head}<th class="align-right">Total</th></tr></thead>
-  <tbody>${body}</tbody>
-</table></div>`
+  return `<div class="table-wrap"><table class="table is-statement"><thead>${head}</thead><tbody>${body}</tbody></table></div>`
 }
-
-function cashTable(rows) {
-  const cols = [
-    ['beginningBalance', 'Beginning'],
-    ['collections', 'Collections'],
-    ['freightAndFees', 'Freight & fees'],
-    ['marketing', 'Marketing'],
-    ['website', 'Website'],
-    ['manufacturing', 'Manufacturing'],
-    ['endingBalance', 'Ending'],
-  ]
-  const body = rows
-    .map(
-      (r) => `<tr><td>${escapeHtml(dayLabel(r.monthEnd))}</td>${cols
-        .map(([key]) => `<td class="align-right">${key === 'endingBalance' ? `<strong>${escapeHtml(moneyExact(r[key]))}</strong>` : escapeHtml(moneyExact(r[key]))}</td>`)
-        .join('')}</tr>`,
-    )
-    .join('')
-  return `<div class="table-wrap money-cash-table"><table class="table">
-  <thead><tr><th>Month ending</th>${cols.map(([, label]) => `<th class="align-right">${escapeHtml(label)}</th>`).join('')}</tr></thead>
-  <tbody>${body}</tbody>
-</table></div>`
-}
-
-function downloadStatementCsv(data) {
-  const lines = [['section', 'label', 'month', 'month_pct', 'ytd', 'ytd_pct']]
-  for (const row of data.incomeStatement ?? []) {
-    lines.push([row.section, row.label, row.monthAmount, row.monthPct, row.ytdAmount, row.ytdPct])
-  }
-  const csv = lines.map((r) => r.map((v) => `"${String(v ?? '').replaceAll('"', '""')}"`).join(',')).join('\n')
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `sunday-rolls-pnl-${data.month || data.year}.csv`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  URL.revokeObjectURL(url)
-}
-
-// ---------- Render ----------
 
 export async function render(root, ctx) {
   injectStyles()
-  const sel = currentSelection()
-  const key = monthKey(sel)
-  const { data } = await ctx.api(`/pnl?year=${sel.year}&month=${encodeURIComponent(key)}`)
-  const monthName = monthLabel(data.month || key)
-  const months = data.monthlyRevenueByChannel ?? []
-  const activeChannels = CHANNELS.filter((c) => months.some((m) => (m[c.key] ?? 0) !== 0))
-  const cash = data.cashForecast ?? []
+  const res = await ctx.api('/income-statement')
+  const data = res.data ?? {}
+
+  if (!data.configured) {
+    root.innerHTML = notConnected({
+      className: 'col-12',
+      title: 'Reports sheet not connected',
+      detail:
+        'Set REPORTS_SHEET_ID and GOOGLE_SERVICE_ACCOUNT_JSON on Railway (see docs/REPORTS_SHEET.md) to show the Sunday Rolls Reports P&L here.',
+    })
+    return
+  }
+
+  const st = data.statement
+  if (!st?.rows?.length) {
+    root.innerHTML = card({ className: 'col-12', title: 'Income statement', body: emptyState('The P&L tab in the Reports sheet is empty.') })
+    return
+  }
+
+  const find = rowFinder(st.rows)
+  const months = st.monthColumns.map((i) => st.columns[i])
+  const cur = st.monthColumns[st.monthColumns.length - 1]
+  const curLabel = st.columns[cur] ?? 'latest month'
+  const series = (row) => st.monthColumns.map((i) => valueAt(row, i))
+
+  const revenue = find('Net revenue')
+  const orders = find('Orders')
+  const units = find('Units sold')
+  const aov = find('Average order value')
+  const gross = find('Gross profit')
+  const gm = find('Gross margin %')
+  const afterMkt = find('Contribution after marketing')
+  const mktPct = find('Marketing % of revenue')
+  const opInc = find('Operating income')
+  const opMargin = find('Operating margin %')
+
+  const aovVals = series(aov).filter(isNum)
+  const aovRange = aovVals.length ? `range ${money(Math.min(...aovVals))}–${money(Math.max(...aovVals))}` : ''
+
+  const kpis = [
+    revenue && kpi({ label: 'Net revenue, last 12 months', value: textAt(revenue, st.ttmColumn), sub: `${curLabel}: ${textAt(revenue, cur)} · YTD ${textAt(revenue, st.ytdColumn)}`, series: series(revenue) }),
+    orders && kpi({ label: 'Orders, last 12 months', value: textAt(orders, st.ttmColumn), sub: `${curLabel}: ${textAt(orders, cur)}${units ? ` · ${textAt(units, st.ttmColumn)} units sold` : ''}`, series: series(orders) }),
+    aov && kpi({ label: 'Average order value', value: textAt(aov, st.ttmColumn), sub: [`${curLabel}: ${textAt(aov, cur)}`, aovRange].filter(Boolean).join(' · '), series: series(aov).map((v) => (isNum(v) && aovVals.length ? v - Math.min(...aovVals) * 0.9 : 0)) }),
+    gm && kpi({ label: 'Gross margin, last 12 months', value: textAt(gm, st.ttmColumn), sub: `${gross ? `Gross profit ${textAt(gross, st.ttmColumn)} · ` : ''}${curLabel} ${textAt(gm, cur)}`, series: series(gm) }),
+    afterMkt && kpi({ label: 'Contribution after marketing', value: textAt(afterMkt, st.ttmColumn), sub: `${textAt(afterMkt, st.shareColumn)} of revenue${mktPct ? ` · marketing ${textAt(mktPct, st.ttmColumn)}` : ''}`, series: series(afterMkt) }),
+    opInc && kpi({ label: 'Operating income, last 12 months', value: textAt(opInc, st.ttmColumn), sub: `${opMargin ? `${textAt(opMargin, st.ttmColumn)} margin · ` : ''}${curLabel} ${textAt(opInc, cur)}`, series: series(opInc) }),
+  ].filter(Boolean)
+
+  // Revenue lines: the rows between the first section and "Net revenue".
+  const revStart = st.rows.findIndex((r) => r.kind === 'section')
+  const revEnd = revenue ? st.rows.indexOf(revenue) : -1
+  const channelRows = revStart >= 0 && revEnd > revStart ? st.rows.slice(revStart + 1, revEnd).filter((r) => r.kind === 'line') : []
+
+  const synced = data.fetchedAt
+    ? new Date(data.fetchedAt).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' })
+    : null
 
   root.innerHTML = [
     card({
-      title: 'Profit and loss',
-      subtitle: `${monthName} and ${data.year} to date. Pick the month here: the date range at the top doesn’t apply to this page.`,
-      actions: picker(sel),
       className: 'col-12',
-      body: `<p class="money-note">Website sales sync from Shopify on their own. Etsy, eBay and in-person sales, expenses and month-end cash come from the dashboard workbook. <a href="#/tools">Add an expense or cash entry ${icon('arrow-right', { size: 16 })} Tools</a></p>`,
+      body: `<div class="is-head">
+  <p>Profit and loss from the <strong>Sunday Rolls Reports</strong> sheet · ${escapeHtml(st.periodLabel || 'trailing 12 months')}${synced ? ` · read ${escapeHtml(synced)}` : ''}</p>
+  <a class="is-open" href="${escapeHtml(data.sheetUrl)}" target="_blank" rel="noopener">${icon('arrow-right', { size: 16 })}Open the sheet</a>
+</div>
+<div class="is-tip" style="margin-top:14px">${icon('alert', { size: 18 })}<span>To see a different 12 months, change the month in cell B2 of the sheet’s P&amp;L tab. Costs come from its Bank transactions and Manual transactions tabs.</span></div>`,
     }),
-    kpis(data, monthName),
+    ...kpis,
+    channelRows.length
+      ? card({
+          className: 'col-12',
+          title: 'Monthly revenue by channel',
+          subtitle: 'Each month’s net revenue, split by where it sold',
+          body: '<div id="is-channels"></div>',
+        })
+      : '',
+    revenue && opInc
+      ? card({
+          className: 'col-6',
+          title: 'Revenue and operating income',
+          subtitle: 'Net revenue next to what was left after every cost',
+          body: '<div id="is-revop"></div>',
+        })
+      : '',
+    orders && aov
+      ? card({
+          className: 'col-6',
+          title: 'Orders and average order value',
+          subtitle: 'Orders each month (bars) and the average order (line)',
+          body: '<div id="is-orders"></div>',
+        })
+      : '',
     card({
+      className: 'col-12',
       title: 'Income statement',
-      subtitle: `${monthName} next to ${data.year} so far, with each line as a share of revenue`,
-      actions: (data.incomeStatement ?? []).length
-        ? `<button type="button" class="btn btn-outline" id="money-statement-csv">${icon('download', { size: 18 })}Download CSV</button>`
-        : '',
-      className: 'col-12',
-      body: statementTable(data, monthName),
-    }),
-    card({
-      title: 'Revenue by channel',
-      subtitle: `Where ${data.year}’s sales came from, year to date`,
-      className: 'col-7',
-      body: channelTable(data),
-    }),
-    card({
-      title: 'Where a headcover sale goes',
-      subtitle: 'Average sale and profit per unit, by channel',
-      className: 'col-5',
-      body: unitList(data),
-    }),
-    card({
-      title: 'Monthly revenue by channel',
-      subtitle: `Each month of ${data.year}, split by sales channel`,
-      actions: months.length
-        ? segmented({
-            name: 'monthly-view',
-            options: [
-              { value: 'chart', label: 'Chart' },
-              { value: 'table', label: 'Table' },
-            ],
-            value: 'chart',
-          })
-        : '',
-      className: 'col-12',
-      body: months.length
-        ? `<div id="money-monthly-chart" class="chart-box"></div><div id="money-monthly-table" hidden>${monthlyTable(months, activeChannels.length ? activeChannels : CHANNELS)}</div>`
-        : emptyState(`No monthly sales in ${data.year} yet.`),
-    }),
-    card({
-      title: 'Cash forecast',
-      subtitle: 'Month-end cash balance. Edit it in the Cash sheet of the dashboard workbook.',
-      className: 'col-12',
-      body: cash.length ? `<div id="money-cash-chart" class="chart-box"></div>${cashTable(cash)}` : emptyState('No cash forecast yet. Add month-end cash on the Tools page.'),
+      subtitle: 'Exactly as the sheet’s P&L tab shows it. Hover a line to see where its numbers come from.',
+      body: `${statementTable(st)}${st.note ? `<p class="is-foot">${escapeHtml(st.note)}</p>` : ''}`,
     }),
   ].join('')
 
-  // Year / month picker: remember the choice, then re-render the page.
-  const onPick = () => {
-    const year = Number(root.querySelector('#money-year').value)
-    let month = Number(root.querySelector('#money-month').value)
-    const today = storeToday()
-    if (year === today.year && month > today.month) month = today.month
-    selected = { year, month }
-    ctx.refresh()
-  }
-  root.querySelector('#money-year')?.addEventListener('change', onPick)
-  root.querySelector('#money-month')?.addEventListener('change', onPick)
-
-  root.querySelector('#money-statement-csv')?.addEventListener('click', () => downloadStatementCsv(data))
-
-  if (months.length) {
-    const chartEl = root.querySelector('#money-monthly-chart')
-    const tableEl = root.querySelector('#money-monthly-table')
-    const series = (activeChannels.length ? activeChannels : CHANNELS).map((c) => ({
-      name: c.label,
-      data: months.map((m) => Math.round((m[c.key] ?? 0) * 100) / 100),
-    }))
-    barChart(chartEl, {
-      series,
-      categories: months.map((m) => monthLabel(m.month, { short: true })),
+  const el = (id) => root.querySelector(`#${id}`)
+  if (el('is-channels')) {
+    barChart(el('is-channels'), {
       stacked: true,
       format: 'money',
-    })
-    root.querySelector('.segmented[data-name="monthly-view"]')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-value]')
-      if (!btn || btn.classList.contains('active')) return
-      for (const b of btn.parentElement.children) {
-        const on = b === btn
-        b.classList.toggle('active', on)
-        b.setAttribute('aria-pressed', String(on))
-      }
-      const table = btn.dataset.value === 'table'
-      chartEl.hidden = table
-      tableEl.hidden = !table
+      height: 320,
+      categories: months,
+      series: channelRows.map((r) => ({ name: r.label, data: series(r).map((v) => (isNum(v) ? v : 0)) })),
     })
   }
-
-  if (cash.length) {
-    areaChart(root.querySelector('#money-cash-chart'), {
-      series: [{ name: 'Cash at month end', data: cash.map((r) => Math.round((r.endingBalance ?? 0) * 100) / 100) }],
-      categories: cash.map((r) => monthLabel(r.monthEnd.slice(0, 7), { short: true })),
+  if (el('is-revop')) {
+    barChart(el('is-revop'), {
       format: 'money',
+      height: 300,
+      categories: months,
+      series: [
+        { name: 'Net revenue', data: series(revenue).map((v) => v ?? 0) },
+        { name: 'Operating income', data: series(opInc).map((v) => v ?? 0) },
+      ],
+    })
+  }
+  if (el('is-orders')) {
+    comboChart(el('is-orders'), {
+      height: 300,
+      categories: months,
+      bar: { name: 'Orders', data: series(orders).map((v) => v ?? 0), format: 'num' },
+      line: { name: 'Avg order value', data: series(aov).map((v) => v ?? 0), format: 'moneyExact' },
     })
   }
 }

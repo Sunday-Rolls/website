@@ -8,6 +8,7 @@ import { scheduleAfterLoad } from '@/lib/schedule'
 import type { ShopifyProduct } from '@/lib/shopify'
 import { ProductGrid } from '@/components/shop/ProductGrid'
 import { Container } from '@/components/ui/Container'
+import { LinkedText } from '@/components/ui/LinkedText'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 
@@ -78,6 +79,25 @@ export function CollectionPage() {
           />
         </Container>
       </section>
+
+      {collection.body?.length ? (
+        <section aria-label={`About ${collection.header.title}`} className="bg-cream pb-10 md:pb-14">
+          <Container className="max-w-3xl space-y-8">
+            {collection.body.map((section) => (
+              <div key={section.heading} className="space-y-3">
+                <h2 className="font-display text-section-title text-heritage-green">
+                  {section.heading}
+                </h2>
+                {section.paragraphs.map((paragraph) => (
+                  <p key={paragraph} className="font-body text-body text-matte-black/80">
+                    <LinkedText text={paragraph} />
+                  </p>
+                ))}
+              </div>
+            ))}
+          </Container>
+        </section>
+      ) : null}
 
       <section aria-labelledby="collection-faq-heading" className="bg-warm-sand/45 py-10 md:py-14">
         <Container className="max-w-3xl space-y-6">
