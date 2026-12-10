@@ -22,6 +22,7 @@ const pageContent: PageContentMap = {
     values: homeContent.values as HomeContent['values'],
     featured: homeContent.featured as HomeContent['featured'],
     mystery: homeContent.mystery as HomeContent['mystery'],
+    corduroy: homeContent.corduroy as HomeContent['corduroy'],
   },
   shop: shopContent,
   product: productContent,

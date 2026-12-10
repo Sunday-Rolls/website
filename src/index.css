@@ -20,6 +20,12 @@
   --color-groovy-lime: #8fdc4e;
   --color-groovy-orange: #f08a3c;
   --color-manila: #e9cf96;
+  /* Clubhouse palette (Corduroy banner) */
+  --color-mahogany: #3a2216;
+  --color-mahogany-deep: #24150d;
+  --color-club-green: #22382b;
+  --color-brass: #c9a45c;
+  --color-brass-light: #ecd59a;
 
   --font-display: "Cormorant Garamond", Georgia, serif;
   --font-body: Inter, system-ui, sans-serif;

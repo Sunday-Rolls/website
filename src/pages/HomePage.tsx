@@ -18,6 +18,11 @@ import { StoryBanner } from '@/components/home/StoryBanner'
 import { ValueStrip } from '@/components/ui/ValueStrip'
 import { Variant, useVariant } from '@/components/experiments'
 
+// Arm b of home-corduroy-banner only: control visitors never download this banner or its images.
+const CorduroyBanner = lazy(() =>
+  import('@/components/home/CorduroyBanner').then((module) => ({ default: module.CorduroyBanner })),
+)
+
 // Arm b of home-mystery-banner only: control visitors never download this banner or its image.
 const MysteryBanner = lazy(() =>
   import('@/components/home/MysteryBanner').then((module) => ({ default: module.MysteryBanner })),
@@ -61,22 +66,32 @@ export function HomePage() {
       <HeroSection />
       <ValueStrip items={content.values.items} />
       {/*
-        A/B test home-mystery-banner (src/experiments/home-mystery-banner.json): arm b sees the
-        Birdie Machine banner in this slot. Until that test is started from the dashboard every
-        visitor is in control, which renders exactly what was here before: the home-banner test
-        (src/experiments/home-banner.json), whose arm b sees the Retro Roller banner.
+        A/B test home-corduroy-banner (src/experiments/home-corduroy-banner.json): arm b sees the
+        Corduroy clubhouse banner in this slot. Everyone else falls through to the earlier tests:
+        home-mystery-banner (Birdie Machine) and then home-banner (Retro Roller). A test that isn't
+        running puts every visitor in control, so only the one that is running changes the slot.
       */}
       <Variant
-        experiment="home-mystery-banner"
+        experiment="home-corduroy-banner"
         is="b"
         fallback={
-          <Variant experiment="home-banner" is="b">
-            <FeaturedProductBanner />
+          <Variant
+            experiment="home-mystery-banner"
+            is="b"
+            fallback={
+              <Variant experiment="home-banner" is="b">
+                <FeaturedProductBanner />
+              </Variant>
+            }
+          >
+            <Suspense fallback={null}>
+              <MysteryBanner />
+            </Suspense>
           </Variant>
         }
       >
         <Suspense fallback={null}>
-          <MysteryBanner />
+          <CorduroyBanner />
         </Suspense>
       </Variant>
       {blocks.map(({ block, products: blockProducts, tone }, index) => (
