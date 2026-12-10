@@ -1,55 +1,55 @@
 {
-  "_Container-C5QBpjJG.js": {
-    "file": "assets/Container-C5QBpjJG.js",
+  "_Container-Cp7Owsvw.js": {
+    "file": "assets/Container-Cp7Owsvw.js",
     "name": "Container",
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js"
+      "_jsx-runtime-C58UqA0o.js"
     ]
   },
-  "_LinkedText-DZ9TVqiN.js": {
-    "file": "assets/LinkedText-DZ9TVqiN.js",
+  "_LinkedText-CSXhLq43.js": {
+    "file": "assets/LinkedText-CSXhLq43.js",
     "name": "LinkedText",
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_gtm-8qteb0bG.js",
-      "_site-path-Ci5nOggI.js"
+      "_jsx-runtime-C58UqA0o.js",
+      "_gtm-BsLcIgMk.js",
+      "_site-path-ChdKa2br.js"
     ]
   },
-  "_PageHeader-BUhSjJs7.js": {
-    "file": "assets/PageHeader-BUhSjJs7.js",
+  "_PageHeader-CiB8xBpx.js": {
+    "file": "assets/PageHeader-CiB8xBpx.js",
     "name": "PageHeader",
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_Container-C5QBpjJG.js"
+      "_jsx-runtime-C58UqA0o.js",
+      "_Container-Cp7Owsvw.js"
     ]
   },
-  "_ProductCard-Bu_e9LwT.js": {
-    "file": "assets/ProductCard-Bu_e9LwT.js",
+  "_ProductCard-hBJ0bOC0.js": {
+    "file": "assets/ProductCard-hBJ0bOC0.js",
     "name": "ProductCard",
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_gtm-8qteb0bG.js",
-      "_Container-C5QBpjJG.js",
-      "_site-path-Ci5nOggI.js",
-      "_preload-route-EfxLOU-P.js"
+      "_jsx-runtime-C58UqA0o.js",
+      "_gtm-BsLcIgMk.js",
+      "_preload-route-BYykaz27.js",
+      "_site-path-ChdKa2br.js",
+      "_Container-Cp7Owsvw.js"
     ]
   },
-  "_ProductGrid-B2N1lNcl.js": {
-    "file": "assets/ProductGrid-B2N1lNcl.js",
+  "_ProductGrid-nKOeJqWC.js": {
+    "file": "assets/ProductGrid-nKOeJqWC.js",
     "name": "ProductGrid",
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_site-path-Ci5nOggI.js",
-      "_ProductCard-Bu_e9LwT.js"
+      "_jsx-runtime-C58UqA0o.js",
+      "_ProductCard-hBJ0bOC0.js"
     ]
   },
-  "_PuttAnimation-BHdfNBpL.js": {
-    "file": "assets/PuttAnimation-BHdfNBpL.js",
+  "_PuttAnimation-7B84imTj.js": {
+    "file": "assets/PuttAnimation-7B84imTj.js",
     "name": "PuttAnimation",
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_Container-C5QBpjJG.js",
-      "_motion-CQaoCZfx.js"
+      "_jsx-runtime-C58UqA0o.js",
+      "_Container-Cp7Owsvw.js",
+      "index.html",
+      "_motion-DzbHGzuK.js"
     ]
   },
   "_asset-url-CNlHk-mu.js": {
@@ -60,40 +60,40 @@
     "file": "assets/collections-CTO9mfJj.js",
     "name": "collections"
   },
-  "_gtm-8qteb0bG.js": {
-    "file": "assets/gtm-8qteb0bG.js",
+  "_gtm-BsLcIgMk.js": {
+    "file": "assets/gtm-BsLcIgMk.js",
     "name": "gtm",
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_Container-C5QBpjJG.js"
+      "_jsx-runtime-C58UqA0o.js"
     ],
     "dynamicImports": [
-      "_shopifyAnalytics-Sv7tPOAL.js"
+      "_shopifyAnalytics-B2lHtont.js"
     ]
   },
-  "_jsx-runtime-B-hcVAMW.js": {
-    "file": "assets/jsx-runtime-B-hcVAMW.js",
+  "_jsx-runtime-C58UqA0o.js": {
+    "file": "assets/jsx-runtime-C58UqA0o.js",
     "name": "jsx-runtime"
   },
-  "_motion-CQaoCZfx.js": {
-    "file": "assets/motion-CQaoCZfx.js",
+  "_motion-DzbHGzuK.js": {
+    "file": "assets/motion-DzbHGzuK.js",
     "name": "motion",
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js"
+      "_jsx-runtime-C58UqA0o.js"
     ]
   },
-  "_old-man-poses-C-y0U7Ct.js": {
-    "file": "assets/old-man-poses-C-y0U7Ct.js",
+  "_old-man-poses-EhP_8DVI.js": {
+    "file": "assets/old-man-poses-EhP_8DVI.js",
     "name": "old-man-poses",
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js"
+      "_jsx-runtime-C58UqA0o.js",
+      "index.html"
     ]
   },
-  "_preload-route-EfxLOU-P.js": {
-    "file": "assets/preload-route-EfxLOU-P.js",
+  "_preload-route-BYykaz27.js": {
+    "file": "assets/preload-route-BYykaz27.js",
     "name": "preload-route",
     "imports": [
-      "_gtm-8qteb0bG.js"
+      "_gtm-BsLcIgMk.js"
     ],
     "dynamicImports": [
       "src/pages/HomePage.tsx",
@@ -106,83 +106,79 @@
       "src/pages/CartPage.tsx",
       "src/pages/OrderThankYouPage.tsx",
       "src/pages/PrivacyPage.tsx",
-      "_shopify-ZnPE1LHT.js"
+      "_shopify-VT45HCfD.js"
     ]
   },
-  "_product-catalog-D61CHVmN.js": {
-    "file": "assets/product-catalog-D61CHVmN.js",
+  "_product-catalog-VImIuXR1.js": {
+    "file": "assets/product-catalog-VImIuXR1.js",
     "name": "product-catalog",
     "imports": [
       "_asset-url-CNlHk-mu.js",
       "index.html"
     ]
   },
-  "_reviews-api-CqhHjRtW.js": {
-    "file": "assets/reviews-api-CqhHjRtW.js",
+  "_reviews-api-Dd4HMHBJ.js": {
+    "file": "assets/reviews-api-Dd4HMHBJ.js",
     "name": "reviews-api",
     "imports": [
-      "_product-catalog-D61CHVmN.js"
+      "_product-catalog-VImIuXR1.js"
     ]
   },
-  "_shopify-ZnPE1LHT.js": {
-    "file": "assets/shopify-ZnPE1LHT.js",
+  "_shopify-VT45HCfD.js": {
+    "file": "assets/shopify-VT45HCfD.js",
     "name": "shopify",
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_product-catalog-D61CHVmN.js",
-      "_shopifyAnalytics-Sv7tPOAL.js"
+      "_jsx-runtime-C58UqA0o.js",
+      "_product-catalog-VImIuXR1.js",
+      "_shopifyAnalytics-B2lHtont.js"
     ]
   },
-  "_shopifyAnalytics-Sv7tPOAL.js": {
-    "file": "assets/shopifyAnalytics-Sv7tPOAL.js",
+  "_shopifyAnalytics-B2lHtont.js": {
+    "file": "assets/shopifyAnalytics-B2lHtont.js",
     "name": "shopifyAnalytics",
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js"
+      "_jsx-runtime-C58UqA0o.js"
     ]
   },
-  "_site-path-Ci5nOggI.js": {
-    "file": "assets/site-path-Ci5nOggI.js",
-    "name": "site-path",
-    "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_Container-C5QBpjJG.js"
-    ]
+  "_site-path-ChdKa2br.js": {
+    "file": "assets/site-path-ChdKa2br.js",
+    "name": "site-path"
   },
-  "_toast-D42pXWHz.js": {
-    "file": "assets/toast-D42pXWHz.js",
+  "_toast-C2Yv_6dk.js": {
+    "file": "assets/toast-C2Yv_6dk.js",
     "name": "toast",
     "imports": [
       "index.html"
     ]
   },
-  "_use-scrolled-out-of-view-DUAzWYxl.js": {
-    "file": "assets/use-scrolled-out-of-view-DUAzWYxl.js",
+  "_use-scrolled-out-of-view-D1nupVGr.js": {
+    "file": "assets/use-scrolled-out-of-view-D1nupVGr.js",
     "name": "use-scrolled-out-of-view",
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_Container-C5QBpjJG.js",
-      "_shopify-ZnPE1LHT.js"
+      "_jsx-runtime-C58UqA0o.js",
+      "_Container-Cp7Owsvw.js",
+      "_shopify-VT45HCfD.js"
     ]
   },
   "index.html": {
-    "file": "assets/index-BC9xp0Sg.js",
+    "file": "assets/index-F8sIByEh.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_gtm-8qteb0bG.js",
-      "_Container-C5QBpjJG.js",
-      "_site-path-Ci5nOggI.js",
-      "_preload-route-EfxLOU-P.js",
+      "_jsx-runtime-C58UqA0o.js",
+      "_gtm-BsLcIgMk.js",
+      "_preload-route-BYykaz27.js",
+      "_site-path-ChdKa2br.js",
+      "_Container-Cp7Owsvw.js",
       "_asset-url-CNlHk-mu.js"
     ],
     "dynamicImports": [
-      "_shopify-ZnPE1LHT.js",
+      "_shopify-VT45HCfD.js",
       "src/components/layout/StrollingRig.tsx"
     ],
     "css": [
-      "assets/index-D5jZ-noS.css"
+      "assets/index-BogvPcDG.css"
     ],
     "assets": [
       "assets/cormorant-garamond-latin-500-normal-BsRWmXhO.woff2",
@@ -238,208 +234,203 @@
     "src": "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2"
   },
   "src/components/home/MysteryBanner.tsx": {
-    "file": "assets/MysteryBanner-C4I45szS.js",
+    "file": "assets/MysteryBanner-DPKjegdb.js",
     "name": "MysteryBanner",
     "src": "src/components/home/MysteryBanner.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_gtm-8qteb0bG.js",
-      "_Container-C5QBpjJG.js",
-      "_site-path-Ci5nOggI.js",
+      "_jsx-runtime-C58UqA0o.js",
+      "_gtm-BsLcIgMk.js",
+      "_Container-Cp7Owsvw.js",
       "_asset-url-CNlHk-mu.js",
       "index.html"
     ]
   },
   "src/components/layout/StrollingRig.tsx": {
-    "file": "assets/StrollingRig-wge78vtY.js",
+    "file": "assets/StrollingRig-AbLChcpM.js",
     "name": "StrollingRig",
     "src": "src/components/layout/StrollingRig.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
+      "_jsx-runtime-C58UqA0o.js",
       "index.html",
-      "_old-man-poses-C-y0U7Ct.js"
+      "_old-man-poses-EhP_8DVI.js"
     ]
   },
   "src/pages/AboutPage.tsx": {
-    "file": "assets/AboutPage-l099hBw_.js",
+    "file": "assets/AboutPage-jtGwFDK_.js",
     "name": "AboutPage",
     "src": "src/pages/AboutPage.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_Container-C5QBpjJG.js",
-      "_site-path-Ci5nOggI.js",
+      "_jsx-runtime-C58UqA0o.js",
+      "_Container-Cp7Owsvw.js",
       "_asset-url-CNlHk-mu.js",
       "index.html"
     ]
   },
   "src/pages/CartPage.tsx": {
-    "file": "assets/CartPage-C8qWRSxb.js",
+    "file": "assets/CartPage-SQrLYG2u.js",
     "name": "CartPage",
     "src": "src/pages/CartPage.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_gtm-8qteb0bG.js",
-      "_Container-C5QBpjJG.js",
-      "_site-path-Ci5nOggI.js",
+      "_jsx-runtime-C58UqA0o.js",
+      "_gtm-BsLcIgMk.js",
+      "_site-path-ChdKa2br.js",
+      "_Container-Cp7Owsvw.js",
       "_asset-url-CNlHk-mu.js",
       "index.html",
-      "_shopify-ZnPE1LHT.js",
-      "_product-catalog-D61CHVmN.js",
-      "_motion-CQaoCZfx.js",
-      "_use-scrolled-out-of-view-DUAzWYxl.js",
-      "_PuttAnimation-BHdfNBpL.js",
-      "_PageHeader-BUhSjJs7.js"
+      "_shopify-VT45HCfD.js",
+      "_product-catalog-VImIuXR1.js",
+      "_motion-DzbHGzuK.js",
+      "_use-scrolled-out-of-view-D1nupVGr.js",
+      "_PuttAnimation-7B84imTj.js",
+      "_PageHeader-CiB8xBpx.js"
     ]
   },
   "src/pages/CollectionPage.tsx": {
-    "file": "assets/CollectionPage-CjbJs8Sv.js",
+    "file": "assets/CollectionPage-Bfgk1qmN.js",
     "name": "CollectionPage",
     "src": "src/pages/CollectionPage.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_gtm-8qteb0bG.js",
-      "_Container-C5QBpjJG.js",
+      "_jsx-runtime-C58UqA0o.js",
+      "_gtm-BsLcIgMk.js",
+      "_Container-Cp7Owsvw.js",
       "index.html",
-      "_product-catalog-D61CHVmN.js",
-      "_PageHeader-BUhSjJs7.js",
+      "_product-catalog-VImIuXR1.js",
+      "_PageHeader-CiB8xBpx.js",
       "_collections-CTO9mfJj.js",
-      "_ProductGrid-B2N1lNcl.js",
-      "_LinkedText-DZ9TVqiN.js"
+      "_ProductGrid-nKOeJqWC.js",
+      "_LinkedText-CSXhLq43.js"
     ],
     "dynamicImports": [
-      "_shopify-ZnPE1LHT.js"
+      "_shopify-VT45HCfD.js"
     ]
   },
   "src/pages/ContactPage.tsx": {
-    "file": "assets/ContactPage-tzWM1Civ.js",
+    "file": "assets/ContactPage-CPY03Xri.js",
     "name": "ContactPage",
     "src": "src/pages/ContactPage.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_gtm-8qteb0bG.js",
-      "_Container-C5QBpjJG.js",
-      "_site-path-Ci5nOggI.js",
+      "_jsx-runtime-C58UqA0o.js",
+      "_gtm-BsLcIgMk.js",
+      "_Container-Cp7Owsvw.js",
       "index.html",
-      "_PageHeader-BUhSjJs7.js",
-      "_toast-D42pXWHz.js"
+      "_PageHeader-CiB8xBpx.js",
+      "_toast-C2Yv_6dk.js"
     ]
   },
   "src/pages/GiftGuidePage.tsx": {
-    "file": "assets/GiftGuidePage-BHqu5OVW.js",
+    "file": "assets/GiftGuidePage-CEL7R-7y.js",
     "name": "GiftGuidePage",
     "src": "src/pages/GiftGuidePage.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_gtm-8qteb0bG.js",
-      "_Container-C5QBpjJG.js",
+      "_jsx-runtime-C58UqA0o.js",
+      "_gtm-BsLcIgMk.js",
+      "_Container-Cp7Owsvw.js",
       "index.html",
-      "_product-catalog-D61CHVmN.js",
-      "_PageHeader-BUhSjJs7.js",
-      "_ProductGrid-B2N1lNcl.js",
-      "_LinkedText-DZ9TVqiN.js"
+      "_product-catalog-VImIuXR1.js",
+      "_PageHeader-CiB8xBpx.js",
+      "_ProductGrid-nKOeJqWC.js",
+      "_LinkedText-CSXhLq43.js"
     ],
     "dynamicImports": [
-      "_shopify-ZnPE1LHT.js"
+      "_shopify-VT45HCfD.js"
     ]
   },
   "src/pages/HomePage.tsx": {
-    "file": "assets/HomePage-32-8oW8U.js",
+    "file": "assets/HomePage-D2HNgBJD.js",
     "name": "HomePage",
     "src": "src/pages/HomePage.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_gtm-8qteb0bG.js",
-      "_Container-C5QBpjJG.js",
-      "_site-path-Ci5nOggI.js",
+      "_jsx-runtime-C58UqA0o.js",
+      "_gtm-BsLcIgMk.js",
+      "_Container-Cp7Owsvw.js",
       "_asset-url-CNlHk-mu.js",
       "index.html",
-      "_product-catalog-D61CHVmN.js",
-      "_ProductCard-Bu_e9LwT.js",
-      "_toast-D42pXWHz.js",
-      "_reviews-api-CqhHjRtW.js"
+      "_product-catalog-VImIuXR1.js",
+      "_ProductCard-hBJ0bOC0.js",
+      "_toast-C2Yv_6dk.js",
+      "_reviews-api-Dd4HMHBJ.js"
     ],
     "dynamicImports": [
-      "_shopify-ZnPE1LHT.js",
+      "_shopify-VT45HCfD.js",
       "src/components/home/MysteryBanner.tsx"
     ]
   },
   "src/pages/OrderThankYouPage.tsx": {
-    "file": "assets/OrderThankYouPage-BcU_5w0z.js",
+    "file": "assets/OrderThankYouPage-B5jlIweO.js",
     "name": "OrderThankYouPage",
     "src": "src/pages/OrderThankYouPage.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_gtm-8qteb0bG.js",
-      "_Container-C5QBpjJG.js",
-      "_motion-CQaoCZfx.js",
-      "_PuttAnimation-BHdfNBpL.js",
-      "_PageHeader-BUhSjJs7.js"
+      "_jsx-runtime-C58UqA0o.js",
+      "_gtm-BsLcIgMk.js",
+      "_Container-Cp7Owsvw.js",
+      "_motion-DzbHGzuK.js",
+      "_PuttAnimation-7B84imTj.js",
+      "_PageHeader-CiB8xBpx.js"
     ]
   },
   "src/pages/PrivacyPage.tsx": {
-    "file": "assets/PrivacyPage-BsC_Rzx_.js",
+    "file": "assets/PrivacyPage-BkMGwN3i.js",
     "name": "PrivacyPage",
     "src": "src/pages/PrivacyPage.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_Container-C5QBpjJG.js",
+      "_jsx-runtime-C58UqA0o.js",
+      "_Container-Cp7Owsvw.js",
       "index.html"
     ]
   },
   "src/pages/ProductPage.tsx": {
-    "file": "assets/ProductPage-HbQiFqsw.js",
+    "file": "assets/ProductPage-DKVAmcAl.js",
     "name": "ProductPage",
     "src": "src/pages/ProductPage.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_gtm-8qteb0bG.js",
-      "_Container-C5QBpjJG.js",
-      "_site-path-Ci5nOggI.js",
-      "_preload-route-EfxLOU-P.js",
+      "_jsx-runtime-C58UqA0o.js",
+      "_gtm-BsLcIgMk.js",
+      "_preload-route-BYykaz27.js",
+      "_site-path-ChdKa2br.js",
+      "_Container-Cp7Owsvw.js",
       "index.html",
-      "_product-catalog-D61CHVmN.js",
-      "_use-scrolled-out-of-view-DUAzWYxl.js",
-      "_PageHeader-BUhSjJs7.js",
+      "_product-catalog-VImIuXR1.js",
+      "_use-scrolled-out-of-view-D1nupVGr.js",
+      "_PageHeader-CiB8xBpx.js",
       "_collections-CTO9mfJj.js",
-      "_LinkedText-DZ9TVqiN.js",
-      "_reviews-api-CqhHjRtW.js"
+      "_LinkedText-CSXhLq43.js",
+      "_reviews-api-Dd4HMHBJ.js"
     ],
     "dynamicImports": [
-      "_shopify-ZnPE1LHT.js"
+      "_shopify-VT45HCfD.js"
     ]
   },
   "src/pages/ShopPage.tsx": {
-    "file": "assets/ShopPage-g6hWJOIf.js",
+    "file": "assets/ShopPage-NcAjQ-g9.js",
     "name": "ShopPage",
     "src": "src/pages/ShopPage.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_jsx-runtime-B-hcVAMW.js",
-      "_gtm-8qteb0bG.js",
-      "_Container-C5QBpjJG.js",
-      "_site-path-Ci5nOggI.js",
+      "_jsx-runtime-C58UqA0o.js",
+      "_gtm-BsLcIgMk.js",
+      "_Container-Cp7Owsvw.js",
       "index.html",
-      "_old-man-poses-C-y0U7Ct.js",
-      "_product-catalog-D61CHVmN.js",
-      "_motion-CQaoCZfx.js",
-      "_PageHeader-BUhSjJs7.js",
+      "_old-man-poses-EhP_8DVI.js",
+      "_product-catalog-VImIuXR1.js",
+      "_motion-DzbHGzuK.js",
+      "_PageHeader-CiB8xBpx.js",
       "_collections-CTO9mfJj.js",
-      "_ProductGrid-B2N1lNcl.js",
-      "_LinkedText-DZ9TVqiN.js"
+      "_ProductGrid-nKOeJqWC.js",
+      "_LinkedText-CSXhLq43.js"
     ],
     "dynamicImports": [
-      "_shopify-ZnPE1LHT.js"
+      "_shopify-VT45HCfD.js"
     ]
   }
 }
