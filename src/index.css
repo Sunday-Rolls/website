@@ -260,3 +260,26 @@
   }
 }
 
+
+/* Holiday string lights under the header: each bulb dims and brightens on its own clock. */
+@keyframes holiday-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@layer utilities {
+  .holiday-bulb {
+    animation: holiday-twinkle var(--twinkle-dur, 2.4s) ease-in-out var(--twinkle-delay, 0s) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .holiday-bulb {
+      animation: none;
+    }
+  }
+}

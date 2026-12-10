@@ -15,8 +15,17 @@ export interface PromoBannerContent {
   cta: { label: string; href: string }
 }
 
+/** Sitewide holiday look: string lights under the header and a Santa hat on the old man. */
+export interface HolidayThemeContent {
+  /** ISO time with offset, e.g. "2026-12-10T00:00:00-06:00". */
+  startsAt: string
+  /** First moment it's gone (exclusive). */
+  endsAt: string
+}
+
 export interface SiteContent {
   promoBanner?: PromoBannerContent
+  holidayTheme?: HolidayThemeContent
   brand: {
     name: string
     shortName: string

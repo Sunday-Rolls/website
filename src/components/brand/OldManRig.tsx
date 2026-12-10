@@ -2,6 +2,8 @@ import { OLD_MAN, OLD_MAN_CHIN } from './old-man'
 import { DROP, LEGS, view, type Pt, type RigFrame, type RigPose, type Skeleton, type V3, type View } from './old-man-rig-math'
 import { faceParts } from './old-man-face'
 import { OldManHead } from './OldManHead'
+import { SantaHat } from '@/components/holiday/SantaHat'
+import { useHolidayTheme } from '@/lib/holiday-theme'
 
 /*
  * A generated 3D rig of the logo's old man, drawn as SVG and animated with SMIL. One rig
@@ -233,6 +235,7 @@ interface OldManRigProps {
 
 /** The old man, animated through `frames` once over `dur` seconds. */
 export function OldManRig({ frames, dur, scale, holdColor, holdWeight = 1 }: OldManRigProps) {
+  const holiday = useHolidayTheme()
   const baked = bake(frames)
   const samples: Sample[] = baked.map(([, pose]) => ({ v: view(pose, scale), j: pose.joints }))
   const timing: Timing = {
@@ -379,6 +382,15 @@ export function OldManRig({ frames, dur, scale, holdColor, holdWeight = 1 }: Old
               </g>
             </g>
           </g>
+          {holiday ? (
+            // Over both the traced profile and the head-turn drawings, flipped with him as he turns.
+            <g transform={`scale(${tracedScale.values[0]})`}>
+              <animateTransform attributeName="transform" type="scale" values={tracedScale.values.join(';')} dur={timing.dur} keyTimes={timing.keyTimes} calcMode="spline" keySplines={timing.keySplines} fill="freeze" />
+              <g transform={`translate(${-chinX} ${-chinY + 10})`}>
+                <SantaHat />
+              </g>
+            </g>
+          ) : null}
         </g>
       </g>
 

@@ -2,6 +2,8 @@ import { useId } from 'react'
 import { brandAssets } from '@/assets'
 import { OLD_MAN } from '@/components/brand/old-man'
 import { OldManRig } from '@/components/brand/OldManRig'
+import { HEAD_TO_LOGO, SantaHat } from '@/components/holiday/SantaHat'
+import { useHolidayTheme } from '@/lib/holiday-theme'
 import { rigTip, view, type Pt, type RigFrame, type RigPose, type Skeleton } from '@/components/brand/old-man-rig-math'
 import {
   FACE_PUTT_ADDRESS,
@@ -175,12 +177,19 @@ const LOGO_BOX = { x: -24.11, y: -43.14, width: 475.7, height: 722.6 }
 
 /** The stroll, drawn into the logo mark's box; mount it to play once. */
 export function StrollingRig({ clipId }: { clipId: string }) {
+  const holiday = useHolidayTheme()
   return (
     <g>
       {/* the seated logo, until he springs off and once he's back */}
-      <image href={brandAssets.logoMark} x="0" y="0" width="79" height="120" preserveAspectRatio="none">
+      <g>
         {swap(0.35, BACK_ON_LOG, '0')}
-      </image>
+        <image href={brandAssets.logoMark} x="0" y="0" width="79" height="120" preserveAspectRatio="none" />
+        {holiday ? (
+          <g transform={HEAD_TO_LOGO}>
+            <SantaHat />
+          </g>
+        ) : null}
+      </g>
 
       {/* his log stays while he's away: the logo's end grain on a drawn trunk */}
       <g opacity="0">

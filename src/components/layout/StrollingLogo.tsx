@@ -2,6 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef,
 import { createPortal } from 'react-dom'
 import { brandAssets } from '@/assets'
 import { cn } from '@/lib/utils'
+import { HEAD_TO_LOGO, SantaHat } from '@/components/holiday/SantaHat'
+import { useHolidayTheme } from '@/lib/holiday-theme'
 import { loadStrollRig } from './stroll-loader'
 import type { PuttGeometry } from './StrollingRig'
 
@@ -78,6 +80,7 @@ export function StrollingLogo({ strolling, onDone, onClick, className }: Strolli
   const [rigShown, setRigShown] = useState(false)
   const [wasStrolling, setWasStrolling] = useState(strolling)
   const showRig = useCallback(() => setRigShown(true), [])
+  const holiday = useHolidayTheme()
 
   // A new stroll waits for the rig to draw before hiding the logo picture.
   if (strolling !== wasStrolling) {
@@ -95,6 +98,17 @@ export function StrollingLogo({ strolling, onDone, onClick, className }: Strolli
         height={36}
         className={cn('h-9 w-auto', strolling && rigShown && 'invisible')}
       />
+      {holiday && !(strolling && rigShown) ? (
+        <svg
+          viewBox="0 0 79 120"
+          className="pointer-events-none absolute left-0 top-0 h-9 w-auto overflow-visible"
+          aria-hidden="true"
+        >
+          <g transform={HEAD_TO_LOGO}>
+            <SantaHat />
+          </g>
+        </svg>
+      ) : null}
       {strolling ? (
         <Suspense fallback={null}>
           <LazyRig onReady={showRig} onDone={onDone} />
