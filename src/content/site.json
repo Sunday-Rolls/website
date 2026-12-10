@@ -29,7 +29,7 @@
       { "label": "Apparel", "href": "/shop?category=apparel" },
       { "label": "Center Shafted", "href": "/shop?category=center-shafted" },
       { "label": "Mallet", "href": "/shop?category=mallet" },
-      { "label": "OZ1i & Mezz.1", "href": "/shop?category=oz-mezz" },
+      { "label": "Oz.1/1i & Mezz.1", "href": "/shop?category=oz-mezz" },
       { "label": "Golf Gift Guide", "href": "/golf-gifts" }
     ],
     "footerCompany": [

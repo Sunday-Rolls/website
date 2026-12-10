@@ -5,6 +5,7 @@ describe('designKey', () => {
   it('matches the same design across putter types', () => {
     expect(designKey('Mallet - Retro Roller Grey')).toBe(designKey('Retro Roller - Grey'))
     expect(designKey('Oz - Sunday Stripes')).toBe(designKey('Sunday Stripes'))
+    expect(designKey('Sunday Stripes - Oz.1/1i/Mezz.1')).toBe(designKey('Sunday Stripes'))
   })
 })
 

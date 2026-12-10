@@ -33,14 +33,15 @@ export interface PutterFitOption {
 }
 
 /**
- * "Retro Roller - Grey", "Mallet - Retro Roller Grey" and "Oz - Sunday Stripes"
- * name the same design for different putters: drop the putter prefix and the
- * punctuation so they compare equal.
+ * "Retro Roller - Grey", "Mallet - Retro Roller Grey" and
+ * "Sunday Stripes - Oz.1/1i/Mezz.1" name the same design for different putters:
+ * drop the putter prefix or suffix and the punctuation so they compare equal.
  */
 export function designKey(title: string): string {
   return title
     .toLowerCase()
     .replace(/^(mallet|oz)\s*-\s*/, '')
+    .replace(/\s*-\s*oz[^-]*$/, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
 }
