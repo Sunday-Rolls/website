@@ -37,6 +37,9 @@ export function ProductCard({
   loadImage = true,
   imageSizes = '(min-width: 1100px) 25vw, (min-width: 640px) 33vw, 50vw',
 }: ProductCardProps) {
+  // A struck-through compare-at price means the product is on sale: tag it like the "New!" chip.
+  const onSale = Boolean(product.compareAtPrice)
+  const label = onSale ? 'Sale!' : badge
   const productPath = sitePath(`/products/${product.handle}`)
   const preload = prefetchHandlers(productPath)
 
@@ -46,13 +49,16 @@ export function ProductCard({
 
   return (
     <article className={cn('relative', className)}>
-      {badge ? (
+      {label ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -left-2 -top-2 z-20 inline-flex origin-center items-center bg-heritage-green px-2.5 py-1 font-body text-sm font-semibold tracking-wide text-cream shadow-sm"
+          className={cn(
+            'pointer-events-none absolute -left-2 -top-2 z-20 inline-flex origin-center items-center px-2.5 py-1 font-body text-sm font-semibold tracking-wide text-cream shadow-sm',
+            onSale ? 'bg-[#9b2226]' : 'bg-heritage-green',
+          )}
           style={{ transform: `rotate(${badgeTilt}deg)` }}
         >
-          {badge}
+          {label}
         </span>
       ) : null}
       <Link
@@ -82,7 +88,7 @@ export function ProductCard({
               </div>
             )}
           </div>
-          {badge ? <span className="sr-only">{badge}</span> : null}
+          {label ? <span className="sr-only">{label}</span> : null}
         </div>
 
         <div className="flex flex-1 flex-col gap-2 p-4">
