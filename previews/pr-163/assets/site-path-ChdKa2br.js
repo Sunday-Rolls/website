@@ -1,1 +1,0 @@
-function e(e){if(!e.startsWith(`/`))return e;let t=e.indexOf(`#`),n=t>=0?e.slice(t):``,r=t>=0?e.slice(0,t):e,i=r.indexOf(`?`),a=i>=0?r.slice(i):``,o=i>=0?r.slice(0,i):r;return o.length>1&&o.endsWith(`/`)&&(o=o.slice(0,-1)),o!==`/`&&(o=`${o}/`),`${o}${a}${n}`}export{e as t};
