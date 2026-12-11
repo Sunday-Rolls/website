@@ -87,7 +87,22 @@ export function ProductCard({
 
         <div className="flex flex-1 flex-col gap-2 p-4">
           <h3 className="font-display text-xl text-heritage-green">{product.title}</h3>
-          <p className="font-body text-body-small text-matte-black/70">{product.price}</p>
+          <p className="font-body text-body-small text-matte-black/70">
+            {product.compareAtPrice ? (
+              <>
+                <s className="mr-2 text-matte-black/50">
+                  <span className="sr-only">Was </span>
+                  {product.compareAtPrice}
+                </s>
+                <span className="font-semibold text-heritage-green">
+                  <span className="sr-only">Now </span>
+                  {product.price}
+                </span>
+              </>
+            ) : (
+              product.price
+            )}
+          </p>
           {!compact && product.material ? (
             <p className="font-body text-body-small text-leather">{product.material}</p>
           ) : null}
