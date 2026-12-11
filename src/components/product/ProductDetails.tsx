@@ -110,7 +110,22 @@ export function ProductDetails({ product }: ProductDetailsProps) {
     <div className="space-y-8">
       <div className="space-y-3 border-b border-sand pb-6">
         <h1 className="font-display text-page-title text-heritage-green">{product.title}</h1>
-        <p className="font-body text-2xl text-matte-black">{product.price}</p>
+        <p className="font-body text-2xl text-matte-black">
+          {product.compareAtPrice ? (
+            <>
+              <s className="mr-3 text-matte-black/50">
+                <span className="sr-only">Was </span>
+                {product.compareAtPrice}
+              </s>
+              <span className="text-heritage-green">
+                <span className="sr-only">Now </span>
+                {product.price}
+              </span>
+            </>
+          ) : (
+            product.price
+          )}
+        </p>
         {product.material ? (
           <p className="font-body text-body-small text-leather">{product.material}</p>
         ) : null}

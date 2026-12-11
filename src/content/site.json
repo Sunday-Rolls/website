@@ -1,10 +1,10 @@
 {
   "promoBanner": {
-    "startsAt": "2026-11-23T00:00:00-06:00",
-    "endsAt": "2026-12-01T00:00:00-06:00",
-    "eyebrow": "Black Friday",
-    "headline": "25% off everything",
-    "detail": "Through Cyber Monday · Taken off at checkout, no code needed",
+    "startsAt": "2026-12-11T00:00:00-06:00",
+    "endsAt": "2027-01-02T00:00:00-06:00",
+    "eyebrow": "Christmas Sale",
+    "headline": "25% off select putter covers",
+    "detail": "Corduroy, Morning Dew, Breakfast Roller & Sunny Side Up · Order by Dec 18 for Christmas delivery",
     "cta": { "label": "Shop the sale", "href": "/shop" }
   },
   "holidayTheme": {
