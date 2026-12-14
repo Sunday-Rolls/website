@@ -1,5 +1,6 @@
 // Tools: review QR codes, adding data by hand, the dashboard workbook, connection status, checks.
 // Endpoints (unchanged from the old P&L / Data / Tests views): /review-qrs, /review-qrs.pdf,
+// /review-emails (GET, /enabled, /test),
 // /import/manual-orders, /import/revenue|expenses|cash, /import/templates/:kind,
 // /sync/sales-tracker/upload, /workbook (GET + POST), /health, /data-audit, /workflows/:name.
 import { badge, card, emptyState, escapeHtml, icon, moneyExact, num, table } from '../lib/ui.js'
@@ -252,6 +253,90 @@ function qrCard(qr) {
   })
 }
 
+const SKIP_LABELS = {
+  tiktok: 'TikTok Shop',
+  test: 'test orders',
+  cancelled: 'cancelled',
+  refunded: 'refunded',
+  'no-email': 'no email',
+  'no-products': 'no products',
+  'before-start': 'before launch',
+  unsubscribed: 'unsubscribed',
+}
+
+function shortDate(iso) {
+  const t = Date.parse(iso)
+  if (!Number.isFinite(t)) return '—'
+  return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+function reviewEmailsBody(re) {
+  if (!re) return ''
+  if (re.error) return `<p class="tools-status" data-tone="error">${escapeHtml(re.error)}</p>`
+  if (!re.available) {
+    return `<p class="tools-text">${escapeHtml(re.reason || 'Review emails aren’t set up on this server.')}</p>`
+  }
+  const plan = re.plan
+  const skipped = Object.entries(plan?.skipped ?? {})
+    .filter(([, n]) => n)
+    .map(([k, n]) => `${num(n)} ${SKIP_LABELS[k] ?? k}`)
+    .join(' · ')
+  const stats = `<div class="tools-stats">
+  <div class="tools-stat"><span>Status</span><strong>${re.enabled ? 'On' : 'Off'}</strong></div>
+  <div class="tools-stat"><span>Ready to send</span><strong>${num((plan?.due?.length ?? 0))}</strong></div>
+  <div class="tools-stat"><span>Waiting (daily limit)</span><strong>${num(plan?.waiting ?? 0)}</strong></div>
+  <div class="tools-stat"><span>Delivered, not due yet</span><strong>${num(plan?.upcomingCount ?? 0)}</strong></div>
+  <div class="tools-stat"><span>Sent, last 24 hours</span><strong>${num(re.sentLast24h ?? 0)} / ${num(re.dailyLimit)}</strong></div>
+  <div class="tools-stat"><span>Orders emailed</span><strong>${num(plan?.alreadySent ?? 0)}</strong></div>
+</div>`
+  const switchedBy = re.updatedBy ? ` Turned ${re.enabled ? 'on' : 'off'} by ${escapeHtml(re.updatedBy)} ${escapeHtml(relTime(re.updatedAt))}.` : ''
+  const dueTable = table({
+    columns: [
+      { key: 'email', label: 'Email', format: (v) => escapeHtml(v) },
+      { key: 'orders', label: 'Orders', format: (v) => escapeHtml((v ?? []).join(', ')) },
+      { key: 'products', label: 'Products', format: (v) => escapeHtml((v ?? []).join(', ')) },
+    ],
+    rows: plan?.due ?? [],
+    empty: 'Nobody is due right now.',
+  })
+  const sentTable = table({
+    columns: [
+      { key: 'orderName', label: 'Order' },
+      { key: 'email', label: 'Email', format: (v) => escapeHtml(v) },
+      { key: 'deliveredAt', label: 'Delivered', format: (v) => escapeHtml(shortDate(v)) },
+      { key: 'sentAt', label: 'Sent', format: (v) => escapeHtml(v ? relTime(v) : '—') },
+      {
+        key: 'status',
+        label: 'Status',
+        format: (v, row) =>
+          v === 'sent' ? badge('Sent', 'success') : v === 'failed' ? `${badge('Failed', 'danger')} ${escapeHtml(row.error || '')}` : badge('Sending', 'warning'),
+      },
+    ],
+    rows: re.recent ?? [],
+    empty: 'No review emails sent yet.',
+  })
+  return `<p class="tools-text">${re.delayDays} days after Shopify marks a website order delivered, the buyer gets one email from ${escapeHtml(re.from)} with a “Write a review” button for each product. TikTok Shop, test, cancelled and refunded orders are skipped, and every email has an unsubscribe link. At most ${num(re.dailyLimit)} go out a day, so orders delivered before this started are caught up over a few days.${switchedBy}</p>
+${re.planError ? `<p class="tools-status" data-tone="error">Couldn’t read Shopify orders: ${escapeHtml(re.planError)}</p>` : ''}
+${stats}
+${skipped ? `<p class="tools-meta">Skipped: ${escapeHtml(skipped)}</p>` : ''}
+<div class="tools-actions">
+  <button type="button" class="btn ${re.enabled ? 'btn-outline' : 'btn-primary'}" id="re-toggle" data-enabled="${re.enabled ? '1' : '0'}">${re.enabled ? 'Turn off' : 'Turn on review emails'}</button>
+  <button type="button" class="btn btn-outline" id="re-test">${icon('mail', { size: 18 })}Send me a test email</button>
+</div>
+<p class="tools-status" id="re-status" aria-live="polite"></p>
+<details class="tools-details" style="margin-top:16px;"><summary>${icon('chevron-right', { size: 16 })}${re.enabled ? 'Going out on the next run' : 'Would go out once turned on'} (${num(plan?.due?.length ?? 0)})</summary>${dueTable}</details>
+<details class="tools-details" style="margin-top:12px;"><summary>${icon('chevron-right', { size: 16 })}Recently sent</summary>${sentTable}</details>`
+}
+
+function reviewEmailsCard(re) {
+  return card({
+    title: 'Review emails',
+    subtitle: 'Ask website customers for a review a few days after their order is delivered.',
+    className: 'col-12',
+    body: `<div id="re-body">${reviewEmailsBody(re)}</div>`,
+  })
+}
+
 function manualTable(manual) {
   if (manual?.error) return `<p class="tools-status" data-tone="error">${escapeHtml(manual.error)}</p>`
   return table({
@@ -484,13 +569,21 @@ export async function render(root, ctx) {
         if (err?.status === 401 || err?.status === 403) throw err
         return { error: err?.message || 'Couldn’t load this.' }
       })
-  const [qr, manual, health] = await Promise.all([
+  const [qr, reviewEmails, manual, health] = await Promise.all([
     soft(ctx.api(`/review-qrs?target=${encodeURIComponent(qrTarget)}`)),
+    soft(ctx.api('/review-emails')),
     soft(ctx.api('/import/manual-orders')),
     soft(ctx.api('/health')),
   ])
 
-  root.innerHTML = [qrCard(qr), addDataCard(manual), workbookCard(), connectionsCard(health), checksCard()].join('')
+  root.innerHTML = [
+    qrCard(qr),
+    reviewEmailsCard(reviewEmails),
+    addDataCard(manual),
+    workbookCard(),
+    connectionsCard(health),
+    checksCard(),
+  ].join('')
 
   const $ = (sel) => root.querySelector(sel)
 
@@ -525,6 +618,44 @@ export async function render(root, ctx) {
       }
     })
   })
+
+  // --- Review emails ---
+  function bindReviewEmails() {
+    $('#re-toggle')?.addEventListener('click', (e) => {
+      const btn = e.currentTarget
+      const turnOn = btn.dataset.enabled !== '1'
+      const status = $('#re-status')
+      busy(btn, async () => {
+        setStatus(status, turnOn ? 'Turning on…' : 'Turning off…')
+        try {
+          await ctx.api('/review-emails/enabled', { method: 'POST', body: JSON.stringify({ enabled: turnOn }) })
+          const fresh = await soft(ctx.api('/review-emails'))
+          $('#re-body').innerHTML = reviewEmailsBody(fresh)
+          bindReviewEmails()
+          setStatus(
+            $('#re-status'),
+            turnOn ? 'On. The first emails go out within a few minutes, then every hour.' : 'Off. No more review emails will go out.',
+            'ok',
+          )
+        } catch (err) {
+          setStatus(status, err.message || 'Couldn’t change the setting.', 'error')
+        }
+      })
+    })
+    $('#re-test')?.addEventListener('click', (e) => {
+      const status = $('#re-status')
+      busy(e.currentTarget, async () => {
+        setStatus(status, 'Sending…')
+        try {
+          const { data } = await ctx.api('/review-emails/test', { method: 'POST', body: '{}' })
+          setStatus(status, `Sent “${data.subject}” to ${data.to}.`, 'ok')
+        } catch (err) {
+          setStatus(status, err.message || 'Couldn’t send the test email.', 'error')
+        }
+      })
+    })
+  }
+  bindReviewEmails()
 
   // --- Add one sale ---
   $('#sale-form')?.addEventListener('submit', (e) => {
