@@ -11,6 +11,14 @@ import { createPgContactStore } from './contact-store.js'
 import { createPgExperimentStore, type ExperimentStore } from './experiments/store.js'
 import { createMailer } from './mail.js'
 import { createPgReviewStore } from './reviews.js'
+import {
+  createPgReviewEmailStore,
+  createResendSender,
+  createReviewEmailService,
+  fetchOrdersForReviewEmails,
+  loadReviewEmailConfig,
+  type ReviewEmailService,
+} from './review-emails.js'
 import { loadShopifyCredentialsFromEnv } from './analytics/shopify.js'
 import { createMerchantSyncRunnerFromEnv } from './merchant/merchant-scheduler.js'
 import { AUTO_SYNC_SOURCES, createAutoSync, defaultAutoSyncSources } from './dashboard/auto-sync.js'
@@ -171,6 +179,31 @@ if (analytics && !reportsMissing && Number.isFinite(reportsMinutes) && reportsMi
   console.log(`Reports sheet: off (${reportsMissing ? `missing ${reportsMissing}` : 'REPORTS_SHEET_INTERVAL_MINUTES=0'})`)
 }
 
+// Review request emails, 3 days after delivery (docs/REVIEW_EMAILS.md). The job always runs when
+// it can; whether it sends is the on/off switch in Dashboard → Tools (off until someone turns it on).
+let reviewEmails: ReviewEmailService | undefined
+const reviewEmailConfig = loadReviewEmailConfig(process.env, shopify?.clientSecret ?? '')
+if (pool && shopify && config.resendApiKey && reviewEmailConfig) {
+  const reviewEmailStore = createPgReviewEmailStore(pool)
+  await reviewEmailStore.migrate()
+  const creds = shopify
+  reviewEmails = createReviewEmailService({
+    store: reviewEmailStore,
+    config: reviewEmailConfig,
+    fetchOrders: (since) => fetchOrdersForReviewEmails(creds, since),
+    send: createResendSender(config.resendApiKey),
+  })
+  reviewEmails.start()
+  const { enabled } = await reviewEmailStore.getSettings()
+  console.log(
+    `Review emails: ${enabled ? 'on' : 'off (turn on in Dashboard → Tools)'}, ${reviewEmailConfig.delayDays} days after delivery, from ${reviewEmailConfig.from}`,
+  )
+} else {
+  console.log(
+    `Review emails: unavailable (missing ${[!pool && 'DATABASE_URL', !shopify && 'Shopify credentials', !config.resendApiKey && 'RESEND_API_KEY'].filter(Boolean).join(', ') || 'REVIEW_EMAIL_SECRET'})`,
+  )
+}
+
 const app = createApp({
   config,
   sendContactEmail,
@@ -178,6 +211,7 @@ const app = createApp({
   reviews,
   analytics,
   experiments,
+  reviewEmails,
   shopifyWebhooks:
     merchantRunner && shopify
       ? { secret: shopify.clientSecret, onProductChange: (topic) => merchantRunner.trigger(topic) }

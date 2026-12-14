@@ -85,6 +85,7 @@ import { createExperimentDashboardRoutes } from '../experiments/dashboard-routes
 import type { ConclusionDispatcher } from '../experiments/dispatch.js'
 import type { ExperimentStore } from '../experiments/store.js'
 import { isWorkflowName, runWorkflow } from './workflows.js'
+import type { ReviewEmailService } from '../review-emails.js'
 import { clientIp } from '../app.js'
 import type { RateLimiter } from '../rate-limit.js'
 import {
@@ -114,6 +115,8 @@ export type DashboardDeps = {
   experiments?: ExperimentStore
   /** GitHub `repository_dispatch` when an experiment is promoted or stopped. */
   experimentsDispatch?: ConclusionDispatcher | null
+  /** Review request emails. Omitted without Postgres, Shopify or Resend; /api/review-emails then says what's missing. */
+  reviewEmails?: ReviewEmailService
 }
 
 export function createDashboardRoutes(deps: DashboardDeps) {
@@ -935,6 +938,82 @@ ${accountList}
     }
   })
 
+  // ---------- Review request emails (docs/REVIEW_EMAILS.md) ----------
+
+  app.get('/api/review-emails', async (c) => {
+    const user = await currentUser(c, store)
+    if (!user) return c.json({ ok: false, error: 'Unauthorized' }, 401)
+    const svc = deps.reviewEmails
+    if (!svc) {
+      return c.json({
+        ok: true,
+        data: { available: false, reason: reviewEmailsMissing() },
+      })
+    }
+    const settings = await svc.store.getSettings()
+    const recent = await svc.store.recent(25)
+    const sentLast24h = await svc.store.sentSince(new Date(Date.now() - 86_400_000).toISOString())
+    let plan: Awaited<ReturnType<typeof svc.plan>> | null = null
+    let planError: string | null = null
+    try {
+      plan = await svc.plan()
+    } catch (error) {
+      planError = error instanceof Error ? error.message : 'Couldn’t read Shopify orders'
+    }
+    return c.json({
+      ok: true,
+      data: {
+        available: true,
+        enabled: settings.enabled,
+        updatedBy: settings.updatedBy,
+        updatedAt: settings.updatedAt,
+        from: svc.config.from,
+        delayDays: svc.config.delayDays,
+        dailyLimit: svc.config.dailyLimit,
+        sentLast24h,
+        recent,
+        planError,
+        plan: plan && {
+          due: plan.due.map((g) => ({
+            email: g.email,
+            orders: g.orders.map((o) => o.name),
+            products: g.products.map((p) => p.title),
+          })),
+          waiting: plan.waiting,
+          upcoming: plan.upcoming.slice(0, 25),
+          upcomingCount: plan.upcoming.length,
+          alreadySent: plan.alreadySent,
+          skipped: plan.skipped,
+        },
+      },
+    })
+  })
+
+  app.post('/api/review-emails/enabled', async (c) => {
+    const user = await currentUser(c, store)
+    if (!user) return c.json({ ok: false, error: 'Unauthorized' }, 401)
+    if (!deps.reviewEmails) return c.json({ ok: false, error: reviewEmailsMissing() }, 503)
+    const body = (await c.req.json().catch(() => ({}))) as { enabled?: unknown }
+    if (typeof body.enabled !== 'boolean') return c.json({ ok: false, error: 'enabled must be true or false' }, 400)
+    const settings = await deps.reviewEmails.store.setEnabled(body.enabled, user.email)
+    if (settings.enabled) void deps.reviewEmails.run().catch((error) => console.error('Review emails run failed', error))
+    return c.json({ ok: true, data: settings })
+  })
+
+  app.post('/api/review-emails/test', async (c) => {
+    const user = await currentUser(c, store)
+    if (!user) return c.json({ ok: false, error: 'Unauthorized' }, 401)
+    if (!deps.reviewEmails) return c.json({ ok: false, error: reviewEmailsMissing() }, 503)
+    const rate = checkRateLimit(`review-email-test:${user.email}`, { limit: 5, windowMs: 60 * 60_000 })
+    if (!rate.ok) return c.json({ ok: false, error: 'Too many test emails. Try again in a bit.' }, 429)
+    try {
+      return c.json({ ok: true, data: await deps.reviewEmails.sendTest(user.email) })
+    } catch (error) {
+      console.error('Review email test failed', error)
+      return c.json({ ok: false, error: error instanceof Error ? error.message : 'Send failed' }, 502)
+    }
+  })
+
   app.get('/api/import/manual-orders', async (c) => {
     const user = await currentUser(c, store)
     if (!user) return c.json({ ok: false, error: 'Unauthorized' }, 401)
@@ -1256,4 +1335,13 @@ export async function ensureBootstrapUsers(
       isAdmin: true,
     })
   }
+}
+
+function reviewEmailsMissing(): string {
+  const missing = [
+    !process.env.DATABASE_URL && 'DATABASE_URL',
+    !process.env.RESEND_API_KEY && 'RESEND_API_KEY',
+    !(process.env.SHOPIFY_CLIENT_ID && process.env.SHOPIFY_CLIENT_SECRET) && 'Shopify credentials',
+  ].filter(Boolean)
+  return missing.length ? `Review emails need ${missing.join(', ')}` : 'Review emails aren’t set up on this server'
 }

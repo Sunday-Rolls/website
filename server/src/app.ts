@@ -20,6 +20,7 @@ import type { ContactPayload } from './mail.js'
 import { MERCHANT_WEBHOOK_TOPICS, verifyShopifyWebhook } from './merchant/shopify-webhook.js'
 import { createRateLimiter } from './rate-limit.js'
 import { isValidHandle, parseReviewBody, REVIEW_LIMITS, type ReviewStore } from './reviews.js'
+import { unsubscribePage, verifyUnsubscribe, type ReviewEmailService } from './review-emails.js'
 
 export type AppDeps = {
   config: Pick<Config, 'corsOrigins' | 'requireBrowserOrigin' | 'contactApiKey'> & {
@@ -51,6 +52,8 @@ export type AppDeps = {
     secret: string
     onProductChange: (topic: string) => void
   }
+  /** Review request emails (docs/REVIEW_EMAILS.md). Omitted without Postgres, Shopify or Resend. */
+  reviewEmails?: ReviewEmailService
 }
 
 export function createApp({
@@ -62,6 +65,7 @@ export function createApp({
   experiments,
   githubFetch,
   shopifyWebhooks,
+  reviewEmails,
 }: AppDeps) {
   const app = new Hono()
   const checkRateLimit = createRateLimiter()
@@ -116,6 +120,7 @@ export function createApp({
         contactToEmail: config.contactToEmail,
         experiments,
         experimentsDispatch,
+        reviewEmails,
       }),
     )
     app.get('/dashboard/', (c) => c.redirect('/dashboard', 302))
@@ -203,6 +208,43 @@ export function createApp({
         console.error('Failed to list stale experiments', error)
         return c.json({ ok: false, error: 'Failed to list experiments' }, 502)
       }
+    })
+  }
+
+  // Unsubscribe link in review request emails. GET shows a confirm button (so link scanners in
+  // mail filters can't unsubscribe anyone); POST unsubscribes, and is also the one-click
+  // `List-Unsubscribe-Post` target that Gmail and Apple Mail call directly.
+  if (reviewEmails) {
+    const { secret, siteOrigin } = reviewEmails.config
+    const html = (c: Context, title: string, body: string, status: 200 | 400 = 200) =>
+      c.html(unsubscribePage(title, body, siteOrigin), status)
+    const invalid = (c: Context) =>
+      html(c, 'That link didn’t work', '<p>This unsubscribe link is incomplete. Reply to any of our emails and we’ll take you off the list.</p>', 400)
+
+    app.get('/review-emails/unsubscribe', (c) => {
+      const e = c.req.query('e')
+      const t = c.req.query('t')
+      const email = verifyUnsubscribe(secret, e, t)
+      if (!email) return invalid(c)
+      const action = `?e=${encodeURIComponent(e!)}&t=${encodeURIComponent(t!)}`
+      return html(
+        c,
+        'Stop review emails?',
+        `<p>We’ll stop asking <strong>${email.replace(/[<>&"]/g, '')}</strong> for reviews. Order and shipping emails still come as usual.</p>
+<form method="post" action="${action}"><button type="submit" style="margin-top:8px;padding:12px 20px;border:0;border-radius:999px;background:#1f4d3a;color:#fff;font-size:15px;font-weight:600;cursor:pointer;">Unsubscribe</button></form>`,
+      )
+    })
+
+    app.post('/review-emails/unsubscribe', async (c) => {
+      const email = verifyUnsubscribe(secret, c.req.query('e'), c.req.query('t'))
+      if (!email) return invalid(c)
+      try {
+        await reviewEmails.store.addOptOut(email)
+      } catch (error) {
+        console.error('Review email unsubscribe failed', error)
+        return html(c, 'Something went wrong', '<p>Please try again in a minute, or reply to our email and we’ll do it for you.</p>', 400)
+      }
+      return html(c, 'You’re unsubscribed', '<p>You won’t get any more review emails from us. Thanks for being a Sunday Rolls customer.</p>')
     })
   }
 
