@@ -8,7 +8,7 @@
  */
 import { buildRoas, productViewsByName, topSearchKeywords, trafficSourceBreakdown, type RoasPlatform } from './metrics.js'
 import { preferLiveOrders } from './orders.js'
-import { looseName, nameWords, resolveSku, skuCatalog, type SkuCatalog } from './product-groups.js'
+import { looseName, nameWords, pageForViews, resolveSku, skuCatalog, type SkuCatalog } from './product-groups.js'
 import { inRange, isWebsiteChannel, storeDay, type DateRange } from './period.js'
 import type {
   AbandonedCartStats,
@@ -246,7 +246,7 @@ export type ProductsView = {
   range: DateRange
   products: Array<{
     name: string
-    /** The SKU the row is grouped by; null when the items had none. */
+    /** The SKU the row is grouped by (every size's, when they share a page); null when the items had none. */
     sku: string | null
     category: string | null
     units: number
@@ -260,10 +260,6 @@ export type ProductsView = {
   trend: Array<{ date: string; units: number }>
 }
 
-/**
- * Sales by product, joined to GA4 product views by exact product name (as the overview
- * keys them). Products that were viewed but not sold are included with zero units.
- */
 /** One spelling per product: Squarespace and Shopify mix "-" and "–" in the same names. */
 function productKey(name: string): string {
   return name.replace(/\s*[–—]\s*/g, ' - ').replace(/\s+/g, ' ').trim()
@@ -287,6 +283,10 @@ export function productLabel(order: Order, line: { productName: string; category
   return { name, category: line.category ? productKey(line.category) : null }
 }
 
+/**
+ * Sales by product, joined to GA4 product views by page URL, or by product name for pages the
+ * website no longer has. Products that were viewed but not sold are included with zero units.
+ */
 export function buildProductsView(input: {
   range: DateRange
   orders: Order[]
@@ -298,7 +298,15 @@ export function buildProductsView(input: {
   const orders = liveOrdersIn(input.orders, input.range)
   type Group = { sku: string | null; names: Map<string, number>; category: string | null; units: number; revenue: number; orders: Set<string> }
   const groups = new Map<string, Group>()
-  const keyFor = (sku: string | null, name: string) => (sku ? `sku:${sku}` : `name:${name}`)
+  // A page with several SKUs (a tee's sizes) is one row, keyed by its slug.
+  const sharedPage = (sku: string | null) => {
+    const page = sku ? catalog.pageBySku.get(sku) : undefined
+    return page && page.skus.length > 1 ? page : null
+  }
+  const keyFor = (sku: string | null, name: string) => {
+    const page = sharedPage(sku)
+    return page ? `page:${page.handle}` : sku ? `sku:${sku}` : `name:${name}`
+  }
   const trend = new Map(daysOf(input.range).map((d) => [d, 0]))
   for (const o of orders) {
     const day = storeDay(o.orderedAt)
@@ -330,7 +338,7 @@ export function buildProductsView(input: {
   const views = new Map<string, { name: string; sku: string | null; views: number; category: string | null }>()
   for (const [name, v] of productViewsByName(input.productViews, input.range)) {
     const label = productKey(name)
-    const sku = catalog.nameToSku.get(looseName(label)) ?? catalog.wordsToSku.get(nameWords(label)) ?? soldNameToSku.get(looseName(label)) ?? null
+    const sku = pageForViews(label, catalog)?.skus[0] ?? catalog.nameToSku.get(looseName(label)) ?? catalog.wordsToSku.get(nameWords(label)) ?? soldNameToSku.get(looseName(label)) ?? null
     const key = keyFor(sku, label)
     const prev = views.get(key)
     views.set(key, prev ? { ...prev, views: prev.views + v.views } : { name: label, sku, views: v.views, category: v.category })
@@ -342,12 +350,13 @@ export function buildProductsView(input: {
       const v = views.get(key)
       const sku = g?.sku ?? v?.sku ?? null
       const mostSold = g ? [...g.names.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] : undefined
-      const name = (sku && catalog.skuNames[sku]) || v?.name || mostSold || sku || 'Unknown product'
+      const page = sharedPage(sku)
+      const name = page?.title || (sku && catalog.skuNames[sku]) || v?.name || mostSold || sku || 'Unknown product'
       const orderCount = g?.orders.size ?? 0
       const viewCount = v ? v.views : null
       return {
         name: productKey(name),
-        sku,
+        sku: page ? page.skus.join(', ') : sku,
         category: g?.category ?? v?.category ?? null,
         units: g?.units ?? 0,
         revenue: g?.revenue ?? 0,

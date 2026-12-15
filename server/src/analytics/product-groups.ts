@@ -13,8 +13,11 @@
  *    (Seersucker is Sunday Stripes; "Blue Stripe" is the Sunday Stripes mallet), DF3 or mallet by the title;
  * 5. its own SKU even if Shopify doesn't list it (e.g. an archived product).
  * Lines with no SKU at all stay grouped by their title.
+ *
+ * SKUs sold from one product page (a tee's sizes) share one row, and page views join by the page's
+ * URL slug, so renaming a product in Shopify can't split its views from its sales.
  */
-import type { ShopifyInventory } from './inventory.js'
+import type { ProductPage, ShopifyInventory } from './inventory.js'
 
 export type SkuCatalog = {
   /** SKU → website name. */
@@ -23,6 +26,11 @@ export type SkuCatalog = {
   nameToSku: Map<string, string>
   /** Same, keyed by the name's word set without old-name noise. */
   wordsToSku: Map<string, string>
+  /** Page slug as GA4 names it ("oz-sunday-stripes" → "oz sunday stripes") → product page. */
+  pageBySlug: Map<string, ProductPage>
+  /** Same, ignoring word order and "the", for old Squarespace slugs (see slugWords). */
+  pageBySlugWords: Map<string, ProductPage>
+  pageBySku: Map<string, ProductPage>
 }
 
 const NOISE = new Set(['sr', 'pre', 'preorder', 'order', 'listing', 'lab', 'l', 'a', 'b', 'df3', 'taylormade', 'spider', 'striped', 'solid'])
@@ -38,17 +46,44 @@ export function nameWords(name: string): string {
   return [...new Set(words)].sort().join(' ')
 }
 
-function uniqueMap(entries: Array<[string, string]>): Map<string, string> {
-  const seen = new Map<string, Set<string>>()
-  for (const [key, sku] of entries) {
+function uniqueMap<T>(entries: Array<[string, T]>): Map<string, T> {
+  const seen = new Map<string, Set<T>>()
+  for (const [key, value] of entries) {
     if (!key) continue
-    const set = seen.get(key) ?? new Set<string>()
-    set.add(sku)
+    const set = seen.get(key) ?? new Set<T>()
+    set.add(value)
     seen.set(key, set)
   }
-  const out = new Map<string, string>()
-  for (const [key, skus] of seen) if (skus.size === 1) out.set(key, [...skus][0])
+  const out = new Map<string, T>()
+  for (const [key, values] of seen) if (values.size === 1) out.set(key, [...values][0])
   return out
+}
+
+/**
+ * Old Squarespace slugs reorder and inflect words: "sunday stripes mallet" is "mallet-sunday-stripes"
+ * and "golf towel striped green" is "golf-towel-green-stripe". Same rule as the site's redirects
+ * (scripts/lib/legacy-redirects.mjs), so old-page views land on the page visitors are sent to now.
+ */
+function slugWords(slug: string): string {
+  return looseName(slug)
+    .split(' ')
+    .filter((w) => w && w !== 'the')
+    .map((w) => (w === 'striped' || w === 'stripes' ? 'stripe' : w))
+    .sort()
+    .join(' ')
+}
+
+/** Old slugs no word rule can place, as in legacy-redirects.mjs. */
+const SLUG_ALIASES: Record<string, string> = {
+  'the tee': 'sr tee black',
+  'the sr tee': 'sr tee black',
+  'sr tee': 'sr tee black',
+}
+
+/** The product page behind a GA4 view row, whose name is the page's URL slug ("Oz Sunday Stripes"). */
+export function pageForViews(name: string, catalog: SkuCatalog): ProductPage | null {
+  const slug = looseName(name)
+  return catalog.pageBySlug.get(SLUG_ALIASES[slug] ?? slug) ?? catalog.pageBySlugWords.get(slugWords(slug)) ?? null
 }
 
 /** Lowercase, punctuation-free: "Mallet - Retro Roller Grey" matches "Mallet – Retro Roller - Grey". */
@@ -56,13 +91,17 @@ export function looseName(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 }
 
-export function skuCatalog(shopify: Pick<ShopifyInventory, 'skuNames'> | null | undefined): SkuCatalog {
+export function skuCatalog(shopify: Pick<ShopifyInventory, 'skuNames' | 'pages'> | null | undefined): SkuCatalog {
   const skuNames = { ...(shopify?.skuNames ?? {}) }
+  const pages = shopify?.pages ?? []
   const entries = Object.entries(skuNames)
   return {
     skuNames,
     nameToSku: uniqueMap(entries.map(([sku, name]) => [looseName(name), sku])),
     wordsToSku: uniqueMap(entries.map(([sku, name]) => [nameWords(name), sku])),
+    pageBySlug: new Map(pages.map((p) => [looseName(p.handle), p])),
+    pageBySlugWords: uniqueMap(pages.map((p) => [slugWords(p.handle), p])),
+    pageBySku: new Map(pages.flatMap((p) => p.skus.map((sku): [string, ProductPage] => [sku, p]))),
   }
 }
 

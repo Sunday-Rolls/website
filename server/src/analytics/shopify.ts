@@ -238,6 +238,8 @@ export async function fetchShopifyActiveProducts(
 
 export type ShopifyVariantStockRaw = {
   sku: string | null
+  /** Product page slug: /products/<handle>. */
+  handle: string
   productTitle: string
   variantTitle: string
   quantity: number | null
@@ -256,7 +258,7 @@ export async function fetchShopifyVariantStock(creds: ShopifyCredentials): Promi
       query VariantStock($cursor: String) {
         productVariants(first: 100, after: $cursor) {
           pageInfo { hasNextPage endCursor }
-          nodes { sku title inventoryQuantity product { title status } }
+          nodes { sku title inventoryQuantity product { handle title status } }
         }
       }`
     const res = await fetch(`https://${host}/admin/api/${version}/graphql.json`, {
@@ -269,7 +271,7 @@ export async function fetchShopifyVariantStock(creds: ShopifyCredentials): Promi
       data?: {
         productVariants?: {
           pageInfo?: { hasNextPage?: boolean; endCursor?: string | null }
-          nodes?: Array<{ sku?: string | null; title?: string; inventoryQuantity?: number | null; product?: { title?: string; status?: string } }>
+          nodes?: Array<{ sku?: string | null; title?: string; inventoryQuantity?: number | null; product?: { handle?: string; title?: string; status?: string } }>
         }
       }
     }
@@ -279,6 +281,7 @@ export async function fetchShopifyVariantStock(creds: ShopifyCredentials): Promi
     for (const n of json.data?.productVariants?.nodes ?? []) {
       out.push({
         sku: n.sku?.trim() || null,
+        handle: n.product?.handle ?? '',
         productTitle: n.product?.title ?? '',
         variantTitle: n.title ?? '',
         quantity: typeof n.inventoryQuantity === 'number' ? n.inventoryQuantity : null,
