@@ -17,7 +17,7 @@ export const PUTTER_FITS: { subcategory: HeadcoverSubcategory; label: string; de
   {
     subcategory: 'oz-mezz',
     label: 'L.A.B. Oz.1 / Mezz.1',
-    detail: 'Fits the L.A.B. Oz.1, Oz.1i and Mezz.1 center-shaft models.',
+    detail: 'Fits the L.A.B. Oz.1, Oz.1i and Mezz.1 center-shaft models. Also fits the Scotty Cameron Phantom 5 OC.',
   },
 ]
 

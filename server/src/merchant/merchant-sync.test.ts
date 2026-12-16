@@ -116,6 +116,21 @@ describe('merchant sync mapping', () => {
     expect(input.productAttributes.link).toBe('https://www.sundayrollsgolf.com/products/retro-roller-grey/')
   })
 
+  it('gives the Oz Sunday Stripes cover a search title without changing its item ID', () => {
+    const base = product()
+    const oz = {
+      ...base,
+      id: 'gid://shopify/Product/15537919852702',
+      handle: 'oz-sunday-stripes',
+      title: 'Sunday Stripes - Oz.1/1i/Mezz.1',
+      variants: { nodes: [{ ...base.variants.nodes[0], id: 'gid://shopify/ProductVariant/68260612505758' }] },
+    }
+    const [input] = shopifyProductToMerchantInputs(oz, config)
+    const [untitled] = shopifyProductToMerchantInputs(oz, config, {})
+    expect(input.productAttributes.title).toBe('LAB OZ1i & MEZZ.1 Putter Headcover - Sunday Stripes | Sunday Rolls')
+    expect(input.offerId).toBe(untitled.offerId)
+  })
+
   it('ignores legacy listings for multi-variant products', () => {
     const base = product().variants.nodes[0]
     const p = product({

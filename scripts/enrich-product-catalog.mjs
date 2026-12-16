@@ -238,7 +238,7 @@ const byHandle = {
     keyFeatures: [
       {
         label: 'Precision Fit',
-        text: 'Designed specifically for the L.A.B. OZ1i and Mezz.1',
+        text: 'Made for the L.A.B. Oz.1, Oz.1i and Mezz.1 (center-shaft models only, not HS). Also fits the Scotty Cameron Phantom 5 OC',
       },
       {
         label: 'Premium Protection',
@@ -261,7 +261,7 @@ const byHandle = {
     keyFeatures: [
       {
         label: 'Precision Fit',
-        text: 'Designed specifically for the L.A.B. OZ1i and Mezz.1',
+        text: 'Made for the L.A.B. Oz.1, Oz.1i and Mezz.1 (center-shaft models only, not HS). Also fits the Scotty Cameron Phantom 5 OC',
       },
       {
         label: 'Premium Protection',
