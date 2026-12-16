@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { shopifyInventory } from './inventory.js'
-import { resolveSku, skuCatalog } from './product-groups.js'
+import { pageForViews, resolveSku, skuCatalog } from './product-groups.js'
 import { buildProductsView } from './views.js'
 import type { Order } from './types.js'
 
@@ -126,5 +126,82 @@ describe('old marketplace titles by design', () => {
   ]
   it.each(cases)('%s → %s', (name, sku) => {
     expect(resolveSku({ productName: name, productSku: null }, live)).toBe(sku)
+  })
+})
+
+describe('page views join by URL', () => {
+  const range = { start: '2026-12-01', end: '2026-12-31' } as never
+  const stock = (sku: string, handle: string, productTitle: string, variantTitle = 'Default Title', active = true) => ({
+    sku, handle, productTitle, variantTitle, quantity: 5, active,
+  })
+  const site = skuCatalog(
+    shopifyInventory([
+      stock('SR-STRIPES-DF3', 'sunday-stripes', 'Sunday Stripes'),
+      stock('SR-STRIPES-OZ', 'oz-sunday-stripes', 'Sunday Stripes - Oz.1/1i/Mezz.1'),
+      stock('SR-TEE-BLK-L', 'sr-tee-black', 'The SR Tee - Black', 'L'),
+      stock('SR-TEE-BLK-XL', 'sr-tee-black', 'The SR Tee - Black', 'XL'),
+    ]),
+  )
+  const sale = (lines: Array<[string, string | null, number]>, id: string) => ({
+    ...order('shopify', 'shopify', lines, id),
+    orderedAt: '2026-12-09T15:00:00.000Z',
+  })
+  const viewed = (productName: string, views: number) => ({ date: '2026-12-09', productName, category: 'Product page', views })
+
+  it('keeps a product renamed in Shopify on one row', () => {
+    const view = buildProductsView({
+      range,
+      orders: [
+        sale([['L.A.B. OZ.1i & Mezz.1 Putter Headcover - Sunday Stripes', 'SR-STRIPES-OZ', 80]], 'a'),
+        sale([['Sunday Stripes - Oz.1/1i/Mezz.1', 'SR-STRIPES-OZ', 80]], 'b'),
+      ],
+      productViews: [viewed('Oz Sunday Stripes', 40), viewed('Sunday Stripes', 9)],
+      catalog: site,
+    })
+    expect(view.products.map((p) => [p.name, p.sku, p.units, p.views])).toEqual([
+      ['Sunday Stripes - Oz.1/1i/Mezz.1', 'SR-STRIPES-OZ', 2, 40],
+      ['Sunday Stripes', 'SR-STRIPES-DF3', 0, 9],
+    ])
+  })
+
+  it('shows sizes that share a page as one row, counting an order with both sizes once', () => {
+    const view = buildProductsView({
+      range,
+      orders: [
+        sale([['The SR Tee - Black', 'SR-TEE-BLK-L', 30], ['The SR Tee - Black', 'SR-TEE-BLK-XL', 30]], 'a'),
+        sale([['The SR Tee - Black', 'SR-TEE-BLK-XL', 30]], 'b'),
+      ],
+      productViews: [viewed('Sr Tee Black', 50)],
+      catalog: site,
+    })
+    expect(view.products).toHaveLength(1)
+    expect(view.products[0]).toMatchObject({
+      name: 'The SR Tee - Black', sku: 'SR-TEE-BLK-L, SR-TEE-BLK-XL', units: 3, revenue: 90, orders: 2, views: 50, viewToOrderRate: 4,
+    })
+  })
+
+  it('places old Squarespace slugs on the page they redirect to', () => {
+    const c = skuCatalog(
+      shopifyInventory([
+        stock('SR-BIRDIE-DF3', 'the-birdie-machine', 'The Birdie Machine'),
+        stock('SR-STRIPES-MAL', 'mallet-sunday-stripes', 'Mallet - Sunday Stripes'),
+        stock('SR-TOWEL-BLUSTR', 'golf-towel-blue-stripe', 'Golf Towel - Blue Stripe'),
+        stock('SR-TOWEL-BLU', 'golf-towel-solid-blue', 'Golf Towel - Solid Blue'),
+        stock('SR-TEE-BLK-L', 'sr-tee-black', 'The SR Tee - Black', 'L'),
+      ]),
+    )
+    const handle = (name: string) => pageForViews(name, c)?.handle ?? null
+    expect(handle('Birdie Machine')).toBe('the-birdie-machine')
+    expect(handle('Sunday Stripes Mallet')).toBe('mallet-sunday-stripes')
+    expect(handle('Golf Towel Striped Blue')).toBe('golf-towel-blue-stripe')
+    expect(handle('Golf Towel Solid Blue')).toBe('golf-towel-solid-blue')
+    expect(handle('The Tee')).toBe('sr-tee-black')
+    expect(handle('Oz And Mezz Putter Cover')).toBeNull()
+  })
+
+  it('still works with stock saved before pages were recorded', () => {
+    const old = skuCatalog({ skuNames: { 'SR-STRIPES-DF3': 'Sunday Stripes' } })
+    const view = buildProductsView({ range, orders: [], productViews: [viewed('Sunday Stripes', 9)], catalog: old })
+    expect(view.products).toMatchObject([{ sku: 'SR-STRIPES-DF3', views: 9 }])
   })
 })
