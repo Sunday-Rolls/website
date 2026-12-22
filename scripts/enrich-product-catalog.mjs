@@ -14,7 +14,7 @@ const standardDf3 = {
   keyFeatures: [
     {
       label: 'Precision Fit',
-      text: 'Designed for the L.A.B. DF3 putter',
+      text: 'Designed for the L.A.B. DF3 putter. Also fits the DF3i and VZN.1i',
     },
     {
       label: 'Premium Protection',
@@ -51,7 +51,7 @@ const byHandle = {
     keyFeatures: [
       {
         label: 'Precision Fit',
-        text: 'Designed specifically for the L.A.B. DF3 putter',
+        text: 'Designed specifically for the L.A.B. DF3 putter. Also fits the DF3i and VZN.1i',
       },
       {
         label: 'Premium Protection',
@@ -74,7 +74,7 @@ const byHandle = {
     keyFeatures: [
       {
         label: 'Precision Fit',
-        text: 'Designed specifically for the L.A.B. DF3 putter and other center-shaft mallet putters',
+        text: 'Designed specifically for the L.A.B. DF3 putter. Also fits the DF3i, VZN.1i and other center-shaft mallet putters',
       },
       {
         label: 'Premium Protection',
@@ -121,7 +121,7 @@ const byHandle = {
     keyFeatures: [
       {
         label: 'Precision Fit',
-        text: 'Designed for the L.A.B. DF3 putter',
+        text: 'Designed for the L.A.B. DF3 putter. Also fits the DF3i and VZN.1i',
       },
       {
         label: 'Premium Protection',
@@ -290,7 +290,7 @@ const byHandle = {
     keyFeatures: [
       {
         label: 'Precision Fit',
-        text: 'Custom-designed for the L.A.B. DF3 center-shafted putter',
+        text: 'Custom-designed for the L.A.B. DF3 center-shafted putter. Also fits the DF3i and VZN.1i',
       },
       {
         label: 'Premium Protection',

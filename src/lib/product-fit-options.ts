@@ -7,7 +7,7 @@ export const PUTTER_FITS: { subcategory: HeadcoverSubcategory; label: string; de
   {
     subcategory: 'center-shafted',
     label: 'L.A.B. DF3',
-    detail: 'Fits the L.A.B. DF3, DF3i and other center-shafted mallets.',
+    detail: 'Fits the L.A.B. DF3, DF3i, VZN.1i and other center-shafted mallets.',
   },
   {
     subcategory: 'mallet',
