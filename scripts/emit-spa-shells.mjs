@@ -445,7 +445,7 @@ function llmsTxt({ siteOrigin, base, collections, products }) {
     '',
     '> Premium, vintage-inspired embroidered putter covers for L.A.B. DF3, L.A.B. Oz.1 and Mezz.1, and TaylorMade Spider putters, plus waffle-knit golf towels. Designed in the USA; based in Minneapolis, MN.',
     '',
-    'Putter covers are $80 and close with a magnet over a soft velvet lining. Each cover is made for a specific putter shape, so match the cover to your putter: center-shafted (L.A.B. DF3/DF3i), heel-shafted mallet (TaylorMade Spider), or L.A.B. Oz.1/Mezz.1 (center-shaft models only). Returns are accepted within 30 days of delivery.',
+    'Putter covers are $80 and close with a magnet over a soft velvet lining. Each cover is made for a specific putter shape, so match the cover to your putter: center-shafted (L.A.B. DF3/DF3i/VZN.1i), heel-shafted mallet (TaylorMade Spider), or L.A.B. Oz.1/Mezz.1 (center-shaft models only). Returns are accepted within 30 days of delivery.',
     '',
     '## Putter covers by fit',
     ...collections.map(
