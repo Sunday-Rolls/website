@@ -2,7 +2,7 @@ import { OLD_MAN, OLD_MAN_CHIN } from './old-man'
 import { DROP, LEGS, view, type Pt, type RigFrame, type RigPose, type Skeleton, type V3, type View } from './old-man-rig-math'
 import { faceParts } from './old-man-face'
 import { OldManHead } from './OldManHead'
-import { SantaHat } from '@/components/holiday/SantaHat'
+import { PartyHat } from '@/components/holiday/PartyHat'
 import { useHolidayTheme } from '@/lib/holiday-theme'
 
 /*
@@ -387,7 +387,7 @@ export function OldManRig({ frames, dur, scale, holdColor, holdWeight = 1 }: Old
             <g transform={`scale(${tracedScale.values[0]})`}>
               <animateTransform attributeName="transform" type="scale" values={tracedScale.values.join(';')} dur={timing.dur} keyTimes={timing.keyTimes} calcMode="spline" keySplines={timing.keySplines} fill="freeze" />
               <g transform={`translate(${-chinX} ${-chinY + 10})`}>
-                <SantaHat />
+                <PartyHat />
               </g>
             </g>
           ) : null}

@@ -8,8 +8,6 @@ import { sitePath } from '@/lib/site-path'
 import { cn } from '@/lib/utils'
 import { Container } from '@/components/ui/Container'
 import { StrollingLogo } from '@/components/layout/StrollingLogo'
-import { HolidayLights } from '@/components/holiday/HolidayLights'
-import { useHolidayTheme } from '@/lib/holiday-theme'
 import { preloadStroll } from '@/components/layout/stroll-loader'
 
 function CartIcon({ className }: { className?: string }) {
@@ -90,7 +88,6 @@ export function Header() {
   const { brand, navigation } = useSiteContent()
   const { itemCount } = useCart()
   const { strolling, startStroll, endStroll } = useLogoStroll()
-  const holiday = useHolidayTheme()
 
   return (
     <header className="sticky top-0 z-50 border-b border-sand bg-cream/95 backdrop-blur-sm">
@@ -146,7 +143,6 @@ export function Header() {
           </Link>
         </div>
       </Container>
-      {holiday ? <HolidayLights /> : null}
     </header>
   )
 }

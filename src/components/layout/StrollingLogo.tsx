@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef,
 import { createPortal } from 'react-dom'
 import { brandAssets } from '@/assets'
 import { cn } from '@/lib/utils'
-import { HEAD_TO_LOGO, SantaHat } from '@/components/holiday/SantaHat'
+import { HEAD_TO_LOGO, PartyHat } from '@/components/holiday/PartyHat'
 import { useHolidayTheme } from '@/lib/holiday-theme'
 import { loadStrollRig } from './stroll-loader'
 import type { PuttGeometry } from './StrollingRig'
@@ -105,7 +105,7 @@ export function StrollingLogo({ strolling, onDone, onClick, className }: Strolli
           aria-hidden="true"
         >
           <g transform={HEAD_TO_LOGO}>
-            <SantaHat />
+            <PartyHat />
           </g>
         </svg>
       ) : null}
