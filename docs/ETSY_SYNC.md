@@ -45,9 +45,11 @@ A section that fails (missing scope, Etsy error) is skipped and named in the syn
 
 Payments cost one call per receipt. The first backfill reads every receipt in the window (about one call per receipt, at most four at a time). After that a run reads only receipts it hasn't seen plus those from the last 45 days, since refunds adjust fees. Receipts, the ledger, listings and reviews are paged list calls; the shop is one call.
 
-## Etsy page
+## Etsy view (API only)
 
-The dashboard's **Etsy** page (`GET /dashboard/api/etsy?<range>`, built by `server/src/analytics/etsy-view.ts`) shows, for the selected range: Etsy revenue, orders and average order (from the orders table), new vs returning buyers, fees by type with their share of revenue (taxes are listed but left out of the total), days to ship, discounted orders, reviews and a listings table with units sold and revenue per listing (matched by title). Shop favorites, review average, total sold and active listings come from the latest snapshot. The page shows "not connected" until the `ETSY_*` variables are set.
+The dashboard's Etsy tab was removed in Dec 2026; Etsy orders still sync and count in the other pages (Overview, Sales and so on). The endpoint below is still served if the tab comes back (restore `pages/etsy.js` and its `ROUTES` entry in `ui/app.js` from git history).
+
+The Etsy view (`GET /dashboard/api/etsy?<range>`, built by `server/src/analytics/etsy-view.ts`) shows, for the selected range: Etsy revenue, orders and average order (from the orders table), new vs returning buyers, fees by type with their share of revenue (taxes are listed but left out of the total), days to ship, discounted orders, reviews and a listings table with units sold and revenue per listing (matched by title). Shop favorites, review average, total sold and active listings come from the latest snapshot. The page shows "not connected" until the `ETSY_*` variables are set.
 
 ## What Etsy's API can't give
 

@@ -19,6 +19,7 @@ const product: ShopifyProduct = {
   availableForSale: true,
   images: [{ url: 'https://cdn.shopify.com/a.png', alt: 'front' }, { url: '/assets/b.png', alt: 'back' }],
   category: 'headcovers',
+  sku: 'SR-SUNNY-OZ',
 }
 
 const url = 'https://www.sundayrollsgolf.com/products/sunny-side-up/'
@@ -28,6 +29,8 @@ describe('buildProductJsonLd', () => {
     const data = buildProductJsonLd(product, [], url)
     expect(data['@type']).toBe('Product')
     expect(data.name).toBe('Sunny Side Up')
+    expect(data.brand).toEqual({ '@type': 'Brand', name: 'Sunday Rolls Golf' })
+    expect(data.sku).toBe('SR-SUNNY-OZ')
     expect(data.image).toEqual([
       'https://cdn.shopify.com/a.png',
       'https://www.sundayrollsgolf.com/assets/b.png',

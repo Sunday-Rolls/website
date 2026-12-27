@@ -3,11 +3,14 @@ import { trackCtaClick } from '@/lib/gtm'
 import { assetSrcSet, assetUrl } from '@/lib/asset-url'
 import { homeAssets } from '@/assets'
 import { DeferredBackgroundVideo } from '@/components/home/DeferredBackgroundVideo'
+import { TeeShotFireworks } from '@/components/holiday/TeeShotFireworks'
+import { useHolidayTheme } from '@/lib/holiday-theme'
 import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 
 export function HeroSection() {
   const content = usePageContent('home')
+  const holiday = useHolidayTheme()
   const videoSrc = content.hero.video ? assetUrl(content.hero.video) : homeAssets.heroVideo
   const posterSrc = content.hero.poster ? assetUrl(content.hero.poster) : homeAssets.hero
   const posterWebpSrc = content.hero.posterWebp
@@ -28,6 +31,7 @@ export function HeroSection() {
         videoClassName="object-bottom"
       />
       <div className="absolute inset-0 bg-black/10" />
+      {holiday ? <TeeShotFireworks /> : null}
 
       <Container className="relative flex min-h-[min(68vh,640px)] items-center justify-center py-16 text-center md:py-section-y">
         <div className="mx-auto max-w-3xl space-y-5">

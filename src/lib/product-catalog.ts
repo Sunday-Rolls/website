@@ -3,6 +3,7 @@ import type {
   HeadcoverSubcategory,
   ProductCategory,
   ProductFeature,
+  ProductDetailsCopy,
   ProductImage,
   ShopifyProduct,
 } from '@/lib/shopify'
@@ -55,6 +56,11 @@ export interface CatalogProduct {
   /** Apparel sizes, matching the Shopify variant titles (e.g. ["L", "XL"]). */
   sizes?: string[]
   images: string[]
+  /** Shopify SKU (first variant). */
+  sku?: string
+  seoTitle?: string
+  metaDescription?: string
+  details?: ProductDetailsCopy
 }
 
 export interface ProductValidationIssue {
@@ -146,6 +152,10 @@ export function catalogProductToShopifyProduct(
     keyFeatures: product.keyFeatures,
     dimensionsDisplay: formatDimensionsDisplay(product),
     ...(product.sizes?.length ? { sizes: product.sizes } : {}),
+    ...(product.sku ? { sku: product.sku } : {}),
+    ...(product.seoTitle ? { seoTitle: product.seoTitle } : {}),
+    ...(product.metaDescription ? { metaDescription: product.metaDescription } : {}),
+    ...(product.details ? { details: product.details } : {}),
   }
 }
 

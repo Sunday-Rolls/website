@@ -15,8 +15,17 @@ export interface PromoBannerContent {
   cta: { label: string; href: string }
 }
 
+/** Sitewide holiday look: tee-shot fireworks over the homepage hero, a party hat on the old man and confetti when his putt drops. */
+export interface HolidayThemeContent {
+  /** ISO time with offset, e.g. "2026-12-10T00:00:00-06:00". */
+  startsAt: string
+  /** First moment it's gone (exclusive). */
+  endsAt: string
+}
+
 export interface SiteContent {
   promoBanner?: PromoBannerContent
+  holidayTheme?: HolidayThemeContent
   brand: {
     name: string
     shortName: string
@@ -105,6 +114,45 @@ export interface HomeContent {
     }>
     cta: ContentLink
   }
+  /** Birdie Machine banner (A/B test home-mystery-banner, arm b). One fit only. */
+  mystery?: {
+    eyebrow?: string
+    /** Small line above the headline ("The Case of the"). */
+    kicker?: string
+    title: string
+    subtitle?: string
+    lines: string[]
+    /** Tab label on the case file. */
+    caseNumber?: string
+    /** Typed rows on the case file card. */
+    evidence?: Array<{ label: string; value: string }>
+    href: string
+    /** Square photo of the cover on the warm-sand backdrop (WebP). */
+    image: string
+    cta: { label: string }
+  }
+  /** Corduroy banner (A/B test home-corduroy-banner, arm b). */
+  corduroy?: {
+    eyebrow?: string
+    title: string
+    subtitle?: string
+    lines: string[]
+    /** Rows in the club register: label, gold dotted leader, value. */
+    register?: Array<{ label: string; value: string }>
+    /** Putter fits, each linking to its own product. */
+    fits: Array<{
+      label: string
+      note?: string
+      href: string
+      /** Square photo of the cover on the warm-sand backdrop (WebP), 1200px. */
+      image: string
+      /** Same photo at 720px for small screens. */
+      imageSmall?: string
+    }>
+    /** Name engraved on the brass plaque under the frame. */
+    plaque?: string
+    cta: { label: string }
+  }
   /** Morning Dew banner (A/B test home-dew-banner, arm b). One fit only. */
   dew?: {
     eyebrow?: string
@@ -169,6 +217,8 @@ export interface ShopContent {
     title: string
     subtitle: string
   }
+  /** Paragraph under the header; links are written [label](/path). */
+  intro?: string
   sections: ShopSection[]
   emptyState: {
     title: string
@@ -252,6 +302,8 @@ export interface ProductContent {
 export interface AboutContent {
   meta: PageMeta
   hero: {
+    /** The page's H1 ("About Sunday Rolls Golf"); `title` then shows as the large tagline. */
+    heading?: string
     title: string
     eyebrow?: string
     lines: string[]
@@ -285,6 +337,8 @@ export interface ContactContent {
   meta: PageMeta
   header: {
     title: string
+    /** Short brand paragraph under the subtitle. */
+    intro?: string
     subtitle: string
   }
   form: {

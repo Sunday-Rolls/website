@@ -23,6 +23,8 @@ import { fetchProductByHandle, formatPrice, isShopifyConfigured, type ShopifyCar
 import { ApparelUpsell } from '@/components/cart/ApparelUpsell'
 import { PUTT_LOOP_MS, PuttAnimation } from '@/components/golf/PuttAnimation'
 import { Button } from '@/components/ui/Button'
+import { StickyMobileBar } from '@/components/ui/StickyMobileBar'
+import { useScrolledOutOfView } from '@/lib/use-scrolled-out-of-view'
 import { Container } from '@/components/ui/Container'
 import { PageHeader } from '@/components/ui/PageHeader'
 
@@ -165,6 +167,8 @@ export function CartPage() {
 
   // `lines` is a new array every render; track once per distinct cart contents.
   const trackedCartSignature = useRef('')
+  const [checkoutBlock, setCheckoutBlock] = useState<HTMLDivElement | null>(null)
+  const checkoutOutOfView = useScrolledOutOfView(checkoutBlock)
   useEffect(() => {
     if (isLoading || isEmpty || !cart || lines.length === 0) return
     if (trackedCartSignature.current === cartSignature) return
@@ -555,7 +559,7 @@ export function CartPage() {
 
       </div>
 
-      <div className="flex flex-col items-end gap-4 border-t border-sand pt-6">
+      <div ref={setCheckoutBlock} className="flex flex-col items-end gap-4 border-t border-sand pt-6">
         <dl className="w-full max-w-sm space-y-2">
           <div className="flex items-baseline justify-between gap-6">
             <dt className="font-body text-body text-leather">{content.summary.subtotalLabel}</dt>
@@ -582,6 +586,22 @@ export function CartPage() {
           <Button disabled>{getButtonLabel(content.summary.checkoutLabelKey)}</Button>
         )}
       </div>
+
+      <StickyMobileBar show={checkoutOutOfView && Boolean(cart?.checkoutUrl)}>
+        <div className="min-w-0">
+          <p className="font-body text-body-small text-matte-black/70">
+            {shipping.unlocked
+              ? content.freeShipping.unlockedLabel
+              : fillTemplate(content.freeShipping.remainingLabel, { remaining: remainingLabel })}
+          </p>
+          <p className="font-body text-body font-semibold text-heritage-green">{cart?.total}</p>
+        </div>
+        {cart?.checkoutUrl ? (
+          <Button href={cart.checkoutUrl} onClick={handleCheckoutClick} className="shrink-0 px-5">
+            {getButtonLabel(content.summary.checkoutLabelKey)}
+          </Button>
+        ) : null}
+      </StickyMobileBar>
     </Container>
   )
 }

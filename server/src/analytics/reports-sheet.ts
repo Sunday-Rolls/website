@@ -328,7 +328,7 @@ export function safeCell(value: Cell): Cell {
   return value ?? ''
 }
 
-async function sheetsToken(serviceAccountJson: string): Promise<{ token: string; clientEmail: string }> {
+export async function sheetsToken(serviceAccountJson: string): Promise<{ token: string; clientEmail: string }> {
   const credentials = JSON.parse(serviceAccountJson) as Record<string, unknown>
   const auth = new GoogleAuth({ credentials, scopes: ['https://www.googleapis.com/auth/spreadsheets'] })
   const token = await (await auth.getClient()).getAccessToken()

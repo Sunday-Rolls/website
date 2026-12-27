@@ -11,10 +11,23 @@ import { createPgContactStore } from './contact-store.js'
 import { createPgExperimentStore, type ExperimentStore } from './experiments/store.js'
 import { createMailer } from './mail.js'
 import { createPgReviewStore } from './reviews.js'
+import {
+  createPgReviewEmailStore,
+  createResendSender,
+  createReviewEmailService,
+  fetchOrdersForReviewEmails,
+  loadReviewEmailConfig,
+  type ReviewEmailService,
+} from './review-emails.js'
 import { loadShopifyCredentialsFromEnv } from './analytics/shopify.js'
 import { createMerchantSyncRunnerFromEnv } from './merchant/merchant-scheduler.js'
 import { AUTO_SYNC_SOURCES, createAutoSync, defaultAutoSyncSources } from './dashboard/auto-sync.js'
 import { reportsSheetMissingEnv } from './analytics/reports-sheet.js'
+import {
+  conversionUploadMissingEnv,
+  loadConversionUploadConfigFromEnv,
+  startConversionUploads,
+} from './analytics/google-ads-conversions.js'
 
 const config = loadConfig()
 const { sendContactEmail } = createMailer(config)
@@ -127,6 +140,22 @@ if (merchant.runner) {
   console.log(`Merchant Center sync: off (${merchant.reason})`)
 }
 
+// Google Ads purchase uploads: orders carrying a Google click ID go back to Google Ads so the
+// campaigns get credit for the sales (docs/GOOGLE_ADS_CONVERSIONS.md).
+const conversionConfig = loadConversionUploadConfigFromEnv()
+if (conversionConfig && shopify) {
+  const stop = startConversionUploads({ config: conversionConfig, shopify })
+  console.log(
+    stop
+      ? `Google Ads conversion upload: on (every ${conversionConfig.intervalMs / 60_000} min, last ${conversionConfig.lookbackDays} days of orders)`
+      : 'Google Ads conversion upload: off (GOOGLE_ADS_CONVERSION_UPLOAD_MINUTES=0)',
+  )
+} else {
+  console.log(
+    `Google Ads conversion upload: off (missing ${[conversionUploadMissingEnv(), !shopify && 'Shopify credentials'].filter(Boolean).join(', ')})`,
+  )
+}
+
 // Reports sheet: besides running after each dashboard sync, refresh every few hours on its own
 // (sync the stale sources, then export) so the sheet is current even when nobody opens the dashboard.
 const reportsMissing = reportsSheetMissingEnv()
@@ -150,6 +179,31 @@ if (analytics && !reportsMissing && Number.isFinite(reportsMinutes) && reportsMi
   console.log(`Reports sheet: off (${reportsMissing ? `missing ${reportsMissing}` : 'REPORTS_SHEET_INTERVAL_MINUTES=0'})`)
 }
 
+// Review request emails, 3 days after delivery (docs/REVIEW_EMAILS.md). The job always runs when
+// it can; whether it sends is the on/off switch in Dashboard → Tools (off until someone turns it on).
+let reviewEmails: ReviewEmailService | undefined
+const reviewEmailConfig = loadReviewEmailConfig(process.env, shopify?.clientSecret ?? '')
+if (pool && shopify && config.resendApiKey && reviewEmailConfig) {
+  const reviewEmailStore = createPgReviewEmailStore(pool)
+  await reviewEmailStore.migrate()
+  const creds = shopify
+  reviewEmails = createReviewEmailService({
+    store: reviewEmailStore,
+    config: reviewEmailConfig,
+    fetchOrders: (since) => fetchOrdersForReviewEmails(creds, since),
+    send: createResendSender(config.resendApiKey),
+  })
+  reviewEmails.start()
+  const { enabled } = await reviewEmailStore.getSettings()
+  console.log(
+    `Review emails: ${enabled ? 'on' : 'off (turn on in Dashboard → Tools)'}, ${reviewEmailConfig.delayDays} days after delivery, from ${reviewEmailConfig.from}`,
+  )
+} else {
+  console.log(
+    `Review emails: unavailable (missing ${[!pool && 'DATABASE_URL', !shopify && 'Shopify credentials', !config.resendApiKey && 'RESEND_API_KEY'].filter(Boolean).join(', ') || 'REVIEW_EMAIL_SECRET'})`,
+  )
+}
+
 const app = createApp({
   config,
   sendContactEmail,
@@ -157,6 +211,7 @@ const app = createApp({
   reviews,
   analytics,
   experiments,
+  reviewEmails,
   shopifyWebhooks:
     merchantRunner && shopify
       ? { secret: shopify.clientSecret, onProductChange: (topic) => merchantRunner.trigger(topic) }

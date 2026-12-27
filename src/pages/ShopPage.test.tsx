@@ -59,8 +59,8 @@ describe('ShopPage', () => {
     expect(within(centerShafted).getByRole('heading', { name: 'Morning Dew' })).toBeInTheDocument()
     expect(within(centerShafted).getByRole('heading', { name: 'The Doodle' })).toBeInTheDocument()
     expect(within(mallet).getAllByRole('heading', { level: 3 })).toHaveLength(4)
-    expect(within(ozMezz).getAllByRole('heading', { level: 3 })).toHaveLength(2)
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(24)
+    expect(within(ozMezz).getAllByRole('heading', { level: 3 })).toHaveLength(3)
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(25)
   })
 
   it('renders section chips above the product sections, matching footer shop labels', () => {

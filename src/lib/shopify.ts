@@ -82,6 +82,18 @@ export interface ShopifyProduct {
   variants?: ProductVariant[]
   /** Sizes from the catalog, shown before Shopify answers (apparel). */
   sizes?: string[]
+  /** Shopify SKU of the first variant (product-catalog.json), for structured data. */
+  sku?: string
+  /** Hand-written search title / meta description (product-catalog.json). */
+  seoTitle?: string
+  metaDescription?: string
+  /** Longer copy from product-catalog.json shown under the gallery; may hold [label](/path) links. */
+  details?: ProductDetailsCopy
+}
+
+export interface ProductDetailsCopy {
+  heading: string
+  paragraphs: string[]
 }
 
 export interface CartLineItem {
@@ -142,6 +154,12 @@ const PRODUCT_SELECTION = `
   }
   priceRange {
     minVariantPrice {
+      amount
+      currencyCode
+    }
+  }
+  compareAtPriceRange {
+    maxVariantPrice {
       amount
       currencyCode
     }
@@ -340,6 +358,7 @@ type ProductNode = {
     nodes: Array<{ url: string; altText?: string | null }>
   } | null
   priceRange: { minVariantPrice: Money }
+  compareAtPriceRange?: { maxVariantPrice: Money } | null
   variants?: { nodes: Array<{ id: string; title?: string | null; availableForSale?: boolean | null }> }
 }
 
@@ -478,6 +497,12 @@ function enrichFromCatalog(product: ShopifyProduct): ShopifyProduct {
 
 function mapProduct(node: ProductNode): ShopifyProduct {
   const { amount, currencyCode } = node.priceRange.minVariantPrice
+  // A compare-at price above the selling price means the product is on sale (shown struck through).
+  const compareAt = node.compareAtPriceRange?.maxVariantPrice
+  const compareAtPrice =
+    compareAt && Number(compareAt.amount) > Number(amount)
+      ? formatPrice(compareAt.amount, compareAt.currencyCode)
+      : undefined
   const shopifyImages =
     node.images?.nodes.map((image) => ({
       url: image.url,
@@ -494,6 +519,7 @@ function mapProduct(node: ProductNode): ShopifyProduct {
     title: node.title,
     description: node.description,
     price: formatPrice(amount, currencyCode),
+    compareAtPrice,
     priceAmount: amount,
     currencyCode,
     availableForSale: node.availableForSale ?? undefined,

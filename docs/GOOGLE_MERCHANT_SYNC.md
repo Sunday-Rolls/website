@@ -13,7 +13,7 @@ For each variant of every active product published to the **Headless** sales cha
 - Title, description, all images, price (and sale price when there's a compare-at price), availability (from `availableForSale`), brand (vendor), product type, and condition new.
 - `identifier_exists = false` when there's no GTIN or SKU, because these are own-brand goods.
 - Offer ID `shopify_{productId}_{variantId}`. Multi-variant products get an item group ID and a `?variant=` link.
-- Exception: single-variant products listed in `server/src/data/merchant-legacy-offers.json` (keyed by Shopify handle) keep the item ID and title of their old Squarespace listing, so they keep their listing history and ad performance. New products don't need an entry.
+- Exception: single-variant products listed in `server/src/data/merchant-legacy-offers.json` (keyed by Shopify handle) keep the item ID and title of their old Squarespace listing, so they keep their listing history and ad performance. New products don't need an entry, unless you want a Google title that differs from the website name (as for `oz-sunday-stripes`): then use the item ID the sync already gave it.
 - Shipping weight from the variant's Shopify weight. Merchant Center's shipping rates are weight-based, so items without it are disapproved.
 
 `MERCHANT_SHOPIFY_CHANNEL` matches the sales channel by name (default `Headless`). In this store the channel is named `Sunday Rolls`.

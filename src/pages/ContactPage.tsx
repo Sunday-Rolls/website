@@ -97,6 +97,11 @@ export function ContactPage() {
       <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="space-y-8">
           <PageHeader title={content.header.title} subtitle={content.header.subtitle} />
+          {content.header.intro ? (
+            <p className="max-w-2xl font-body text-body text-matte-black/80">
+              {content.header.intro}
+            </p>
+          ) : null}
 
           <form className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
             {fields.map((field) => (

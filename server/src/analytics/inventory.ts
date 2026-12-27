@@ -63,8 +63,13 @@ export type ShopifyInventory = {
   titleToSku: Record<string, string>
   /** SKU → the website's name for it: product title, plus " - variant" when there are variants. */
   skuNames?: Record<string, string>
+  /** Active products by page slug, so page views join by URL and sizes share one row. */
+  pages?: ProductPage[]
   syncedAt: string
 }
+
+/** One website product page: /products/<handle>. */
+export type ProductPage = { handle: string; title: string; skus: string[] }
 
 // ---------- Sales Tracker tabs ----------
 
@@ -280,13 +285,14 @@ export function mergeEtsySales(
 
 // ---------- Shopify ----------
 
-export type ShopifyVariantStock = { sku: string | null; productTitle: string; variantTitle: string; quantity: number | null; active: boolean }
+export type ShopifyVariantStock = { sku: string | null; handle?: string; productTitle: string; variantTitle: string; quantity: number | null; active: boolean }
 
 export function shopifyInventory(variants: ShopifyVariantStock[], syncedAt = new Date().toISOString()): ShopifyInventory {
   const listed: Record<string, number> = {}
   const titleToSku: Record<string, string> = {}
   const skuNames: Record<string, string> = {}
   const nameIsActive: Record<string, boolean> = {}
+  const pages = new Map<string, ProductPage>()
   for (const v of variants) {
     const sku = (v.sku || '').trim()
     if (!sku) continue
@@ -297,11 +303,16 @@ export function shopifyInventory(variants: ShopifyVariantStock[], syncedAt = new
       skuNames[sku] = name
       nameIsActive[sku] = v.active
     }
+    if (v.active && v.handle) {
+      const page = pages.get(v.handle) ?? { handle: v.handle, title: v.productTitle, skus: [] }
+      if (!page.skus.includes(sku)) page.skus.push(sku)
+      pages.set(v.handle, page)
+    }
     if (v.active && v.quantity != null) listed[sku] = (listed[sku] ?? 0) + v.quantity
     titleToSku[norm(v.productTitle)] = sku
     if (v.variantTitle && v.variantTitle !== 'Default Title') titleToSku[norm(`${v.productTitle} - ${v.variantTitle}`)] = sku
   }
-  return { listed, titleToSku, skuNames, syncedAt }
+  return { listed, titleToSku, skuNames, pages: [...pages.values()], syncedAt }
 }
 
 /** Sold lines from live Shopify orders; lines without a SKU are matched by product title. */

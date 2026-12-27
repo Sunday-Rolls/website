@@ -29,6 +29,8 @@ export function productFitLabel(product) {
 
 /** "Coin Collector — L.A.B. Oz & Mezz Putter Cover | Sunday Rolls Golf" */
 export function productSeoTitle(product) {
+  // A hand-written title in product-catalog.json wins (e.g. "Black Golf Towel — …" for a keyword).
+  if (product?.seoTitle) return product.seoTitle
   const fit = productFitLabel(product)
   let name = productDisplayName(product?.title)
   if (product?.category === 'towels') {
@@ -50,6 +52,7 @@ const META_DESCRIPTION_MAX = 158
  * share copy: "Retro Roller Grey L.A.B. DF3 putter cover by Sunday Rolls Golf. <first sentence>"
  */
 export function productMetaDescription(product) {
+  if (product?.metaDescription) return product.metaDescription
   const name = productDisplayName(product?.title)
   const fit = productFitLabel(product)
   const lead =
@@ -64,4 +67,45 @@ export function productMetaDescription(product) {
   if (full.length <= META_DESCRIPTION_MAX) return full
   const cut = full.slice(0, META_DESCRIPTION_MAX - 1)
   return `${cut.slice(0, cut.lastIndexOf(' '))}…`
+}
+
+/** Paragraphs in content files may hold links as [label](/path). */
+const INLINE_LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g
+
+/**
+ * Split "See [the shop](/shop) now" into text and link parts, so React and the
+ * prerendered HTML show the same copy.
+ * @returns {Array<{ text: string, href?: string }>}
+ */
+export function splitInlineLinks(text) {
+  const parts = []
+  let last = 0
+  for (const match of String(text ?? '').matchAll(INLINE_LINK)) {
+    if (match.index > last) parts.push({ text: text.slice(last, match.index) })
+    parts.push({ text: match[1], href: match[2] })
+    last = match.index + match[0].length
+  }
+  if (last < String(text ?? '').length) parts.push({ text: String(text).slice(last) })
+  return parts
+}
+
+/** The same paragraph with the link markup removed, e.g. for meta tags and JSON-LD. */
+export function stripInlineLinks(text) {
+  return String(text ?? '').replace(INLINE_LINK, '$1')
+}
+
+/**
+ * schema.org BreadcrumbList. `items` are [name, absolute url] pairs, home first.
+ */
+export function breadcrumbJsonLd(items) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map(([name, url], index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name,
+      ...(url ? { item: url } : {}),
+    })),
+  }
 }

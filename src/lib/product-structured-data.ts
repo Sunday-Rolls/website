@@ -1,6 +1,8 @@
-import { getSiteContent } from '@/lib/content'
 import type { ShopifyProduct } from '@/lib/shopify'
 import type { ProductReview } from '@/types/content'
+
+/** The brand name search engines should show; site.json's brand.name is the short "Sunday Rolls". */
+export const STRUCTURED_DATA_BRAND = 'Sunday Rolls Golf'
 
 /** id of the <script type="application/ld+json"> that holds the current product's data. */
 export const PRODUCT_JSONLD_ID = 'product-jsonld'
@@ -30,7 +32,6 @@ export function buildProductJsonLd(
   reviews: ProductReview[],
   pageUrl: string,
 ): JsonLd {
-  const { brand } = getSiteContent()
   const origin = new URL(pageUrl).origin
   const images = (product.images?.map((image) => image.url) ?? [product.imageUrl])
     .filter((url): url is string => Boolean(url))
@@ -41,8 +42,9 @@ export function buildProductJsonLd(
     '@type': 'Product',
     name: product.title,
     url: pageUrl,
-    brand: { '@type': 'Brand', name: brand.name },
+    brand: { '@type': 'Brand', name: STRUCTURED_DATA_BRAND },
   }
+  if (product.sku) data.sku = product.sku
   if (product.description) data.description = product.description
   if (images.length > 0) data.image = images
   if (product.category) data.category = STRUCTURED_DATA_CATEGORY[product.category] ?? 'Golf Putter Headcovers'

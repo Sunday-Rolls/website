@@ -223,6 +223,7 @@ Check status any time with `/mcp`. Servers you don't need can stay disabled. The
 | [`docs/ADS_AND_SEO_CONFIG.md`](docs/ADS_AND_SEO_CONFIG.md) | GTM, Google Ads, Merchant Center, Search Console: IDs, change log, how to revert; old-URL redirects and sitemap |
 | [`docs/SHIPPO.md`](docs/SHIPPO.md) | Shippo ↔ Shopify labels |
 | [`docs/REVIEW_QR_CODES.md`](docs/REVIEW_QR_CODES.md) | QR generation and print |
+| [`docs/REVIEW_EMAILS.md`](docs/REVIEW_EMAILS.md) | Review request emails after delivery |
 | [`docs/SHOPIFY_WEB_PIXEL.md`](docs/SHOPIFY_WEB_PIXEL.md) | Purchase pixel |
 | [`docs/CONTACT_EMAIL.md`](docs/CONTACT_EMAIL.md) | Resend contact path |
 | [`docs/E2E_ORDER_ANALYTICS.md`](docs/E2E_ORDER_ANALYTICS.md) | Order → analytics E2E |

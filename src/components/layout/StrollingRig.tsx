@@ -2,6 +2,8 @@ import { useId } from 'react'
 import { brandAssets } from '@/assets'
 import { OLD_MAN } from '@/components/brand/old-man'
 import { OldManRig } from '@/components/brand/OldManRig'
+import { HEAD_TO_LOGO, PartyHat } from '@/components/holiday/PartyHat'
+import { useHolidayTheme } from '@/lib/holiday-theme'
 import { rigTip, view, type Pt, type RigFrame, type RigPose, type Skeleton } from '@/components/brand/old-man-rig-math'
 import {
   FACE_PUTT_ADDRESS,
@@ -175,12 +177,19 @@ const LOGO_BOX = { x: -24.11, y: -43.14, width: 475.7, height: 722.6 }
 
 /** The stroll, drawn into the logo mark's box; mount it to play once. */
 export function StrollingRig({ clipId }: { clipId: string }) {
+  const holiday = useHolidayTheme()
   return (
     <g>
       {/* the seated logo, until he springs off and once he's back */}
-      <image href={brandAssets.logoMark} x="0" y="0" width="79" height="120" preserveAspectRatio="none">
+      <g>
         {swap(0.35, BACK_ON_LOG, '0')}
-      </image>
+        <image href={brandAssets.logoMark} x="0" y="0" width="79" height="120" preserveAspectRatio="none" />
+        {holiday ? (
+          <g transform={HEAD_TO_LOGO}>
+            <PartyHat />
+          </g>
+        ) : null}
+      </g>
 
       {/* his log stays while he's away: the logo's end grain on a drawn trunk */}
       <g opacity="0">
@@ -222,6 +231,23 @@ export interface PuttGeometry {
   cartBottom: number
 }
 
+/** New Year's confetti: where each piece flies from the cart (header pixels), its colour and spin. */
+const CONFETTI = Array.from({ length: 34 }, (_, i) => {
+  const rand = (k: number) => {
+    const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453
+    return x - Math.floor(x)
+  }
+  return {
+    dx: (rand(1) - 0.5) * 190,
+    up: 8 + rand(2) * 24,
+    down: 70 + rand(3) * 110,
+    spin: (rand(4) - 0.5) * 900,
+    late: rand(5) * 0.12,
+    color: ['#d9b25f', '#1b3a2f', '#f6f2e8', '#c4a36a', '#7fae8d'][i % 5],
+  }
+})
+const CONFETTI_S = 2.2
+
 const CUP_W = 14
 const CUP_H = 10
 // Gravity, near enough: speeding up as it falls, slowing as it rises.
@@ -250,6 +276,7 @@ function Track({ attr, keys }: { attr: string; keys: Key[] }) {
  * header in header pixels. Mount it with the rig so the two share a clock.
  */
 export function PuttToCart({ g }: { g: PuttGeometry }) {
+  const holiday = useHolidayTheme()
   const clipId = `putt-under-cart-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const kt = (...t: number[]) => t.map((v) => (v / STROLL_S).toFixed(4)).join(';')
   const px = ([x, y]: Pt): Pt => [g.logoLeft + x * g.unit, g.logoTop + y * g.unit]
@@ -376,6 +403,32 @@ export function PuttToCart({ g }: { g: PuttGeometry }) {
           <animate attributeName="opacity" dur={DUR} values="0;0;0.9;0;0" keyTimes={kt(0, T.reeled - 0.01, T.reeled, T.reeled + 0.45, STROLL_S)} fill="freeze" />
         </circle>
       </g>
+
+      {holiday
+        ? CONFETTI.map((c, i) => {
+            const t0 = T.reeled + c.late
+            const top = t0 + 0.35
+            const end = t0 + CONFETTI_S
+            const times = kt(0, t0, top, end, STROLL_S)
+            const splines = `${LINEAR};${RISE};${FALL};${LINEAR}`
+            const spots = [
+              [g.cartX, g.cartY],
+              [g.cartX, g.cartY],
+              [g.cartX + c.dx * 0.55, g.cartY - c.up],
+              [g.cartX + c.dx, g.cartY + c.down],
+              [g.cartX + c.dx, g.cartY + c.down],
+            ]
+            return (
+              <g key={i} opacity="0">
+                <animate attributeName="opacity" dur={DUR} values="0;1;1;0;0" keyTimes={kt(0, t0, end - 0.6, end, STROLL_S)} calcMode="spline" keySplines={`1 0 1 0;${LINEAR};${LINEAR};${LINEAR}`} fill="freeze" />
+                <animateTransform attributeName="transform" type="translate" dur={DUR} values={spots.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join(';')} keyTimes={times} calcMode="spline" keySplines={splines} fill="freeze" />
+                <rect x="-3" y="-1.8" width="6" height="3.6" fill={c.color} stroke={OLD_MAN.outline} strokeWidth="0.4">
+                  <animateTransform attributeName="transform" type="rotate" dur={DUR} values={`0;0;${c.spin.toFixed(0)};${c.spin.toFixed(0)}`} keyTimes={kt(0, t0, end, STROLL_S)} fill="freeze" />
+                </rect>
+              </g>
+            )
+          })
+        : null}
     </svg>
   )
 }

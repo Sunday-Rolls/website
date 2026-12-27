@@ -17,10 +17,22 @@
   },
   "values": {
     "items": [
-      { "label": "Heritage", "icon": "flag" },
-      { "label": "Materials", "icon": "spool" },
-      { "label": "Built to Walk", "icon": "bag" },
-      { "label": "Made to Last", "icon": "shield" }
+      {
+        "label": "Heritage",
+        "icon": "flag"
+      },
+      {
+        "label": "Materials",
+        "icon": "spool"
+      },
+      {
+        "label": "Built to Walk",
+        "icon": "bag"
+      },
+      {
+        "label": "Made to Last",
+        "icon": "shield"
+      }
     ]
   },
   "featured": {
@@ -77,6 +89,89 @@
     "cta": {
       "label": "Shop the Retro Roller",
       "href": "/products/retro-roller-grey"
+    }
+  },
+  "mystery": {
+    "eyebrow": "The Birdie Machine",
+    "kicker": "The Case of the",
+    "title": "Missing Birdies",
+    "subtitle": "Every round has a mystery. This one ends at the bottom of the cup.",
+    "lines": [
+      "Teal leather, lime piping and our embroidered Birdie Machine rolling out on the hunt. A plush velvet lining and magnetic closure keep your putter safe while the gang tracks down every last birdie."
+    ],
+    "caseNumber": "Case No. 18",
+    "evidence": [
+      {
+        "label": "Fit",
+        "value": "Center-shafted"
+      },
+      {
+        "label": "Made for",
+        "value": "L.A.B. DF3 and putters like it"
+      },
+      {
+        "label": "Lining",
+        "value": "Plush velvet"
+      },
+      {
+        "label": "Closure",
+        "value": "Magnetic"
+      }
+    ],
+    "href": "/products/the-birdie-machine",
+    "image": "/assets/home/mystery/birdie-machine.webp",
+    "cta": {
+      "label": "Shop the Birdie Machine"
+    }
+  },
+  "corduroy": {
+    "eyebrow": "Members' Selection",
+    "title": "The Sunday Classic",
+    "subtitle": "A classic for the greens.",
+    "lines": [
+      "Corduroy with the texture of your favorite throwback jacket, a sage suede stripe down the middle and our signature leather patch holding it all together. Plush velvet inside, a magnetic closure outside, and a bag that looks like it means business."
+    ],
+    "register": [
+      {
+        "label": "Fabric",
+        "value": "Corduroy"
+      },
+      {
+        "label": "Stripe",
+        "value": "Sage suede"
+      },
+      {
+        "label": "Patch",
+        "value": "Signature leather"
+      },
+      {
+        "label": "Lining",
+        "value": "Plush velvet"
+      },
+      {
+        "label": "Closure",
+        "value": "Magnetic"
+      }
+    ],
+    "fits": [
+      {
+        "label": "Center-shafted",
+        "note": "L.A.B. DF3 and center-shaft mallets",
+        "href": "/products/the-corduroy",
+        "image": "/assets/home/corduroy/corduroy.webp",
+        "imageSmall": "/assets/home/corduroy/corduroy-720.webp"
+      },
+      {
+        "label": "Mallet",
+        "note": "Spider and similar mallets",
+        "href": "/products/mallet-the-corduroy",
+        "image": "/assets/home/corduroy/mallet-corduroy.webp",
+        "imageSmall": "/assets/home/corduroy/mallet-corduroy-720.webp"
+      }
+    ],
+    "plaque": "The Corduroy",
+    "cta": {
+      "label": "Shop The Corduroy"
     }
   },
   "dew": {
@@ -136,8 +231,8 @@
     },
     {
       "id": "oz-mezz",
-      "title": "Ozi.I and Mezz.I Putter Covers",
-      "subtitle": "Purpose-built for OZ.1i and Mezz.1 profiles.",
+      "title": "Oz.1/1i & Mezz.1 Putter Covers",
+      "subtitle": "Purpose-built for Oz.1, Oz.1i and Mezz.1 profiles.",
       "filter": "oz-mezz",
       "shopAll": {
         "label": "Shop All",
@@ -161,7 +256,8 @@
     "title": "Built by friends, for the good times.",
     "lines": [
       "Sunday Rolls started with a simple idea — create golf products that blend timeless style with modern performance. We're a group of lifelong friends who share a love for the game, a respect for its roots, and a belief that golf is better when it's fun.",
-      "From our first headcover to our latest designs, everything we make is crafted with purpose, built to last, and inspired by the moments that keep us coming back to the course."
+      "From our first headcover to our latest designs, everything we make is crafted with purpose, built to last, and inspired by the moments that keep us coming back to the course.",
+      "Sunday Rolls Golf is based in Minneapolis, Minnesota. We make embroidered putter covers for the L.A.B. DF3, L.A.B. Oz.1, Oz.1i and Mezz.1 and TaylorMade Spider, plus waffle golf towels and the SR Tee, all designed in the USA and all under $100."
     ],
     "cta": {
       "label": "Our Story",

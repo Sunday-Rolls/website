@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useHolidayTheme } from '@/lib/holiday-theme'
 import { usePrefersReducedMotion } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
@@ -11,11 +12,15 @@ const ACCENT = 'var(--color-soft-gold)'
 const PUTT_LINE = 'M96 136 C180 162 300 100 390 126'
 const FLAG = 'M395 36 Q413 38 430 45 Q413 51 395 57 Z'
 const FLAG_WAVE = 'M395 36 Q411 42 430 42 Q411 55 395 57 Z'
+/** New Year's: a bigger flag with room for the year. */
+const YEAR_FLAG = 'M395 20 Q418 14 447 20 V50 Q418 44 395 50 Z'
+const YEAR_FLAG_WAVE = 'M395 20 Q418 26 447 18 V48 Q418 56 395 50 Z'
 
 /** A putter taps the ball along a breaking line into the cup, on a loop. */
 export function PuttAnimation({ className }: { className?: string }) {
   const svgRef = useRef<SVGSVGElement>(null)
   const reducedMotion = usePrefersReducedMotion()
+  const holiday = useHolidayTheme()
 
   useEffect(() => {
     const svg = svgRef.current
@@ -58,10 +63,25 @@ export function PuttAnimation({ className }: { className?: string }) {
             keyTimes="0;0.66;0.67;0.8;1"
           />
         </circle>
-        <path d="M395 126 V36" stroke={INK} strokeWidth="2.5" />
-        <path d={FLAG} fill={ACCENT} stroke="none">
-          <animate attributeName="d" dur="1.6s" repeatCount="indefinite" values={`${FLAG};${FLAG_WAVE};${FLAG}`} />
-        </path>
+        {holiday ? (
+          // The new year on the flag.
+          <>
+            <path d="M395 126 V18" stroke={INK} strokeWidth="2.5" />
+            <path d={YEAR_FLAG} fill={ACCENT} stroke="none">
+              <animate attributeName="d" dur="1.6s" repeatCount="indefinite" values={`${YEAR_FLAG};${YEAR_FLAG_WAVE};${YEAR_FLAG}`} />
+            </path>
+            <text x="421" y="42" textAnchor="middle" fontSize="22" fontWeight="600" fill={INK} stroke="none" className="font-display">
+              ’27
+            </text>
+          </>
+        ) : (
+          <>
+            <path d="M395 126 V36" stroke={INK} strokeWidth="2.5" />
+            <path d={FLAG} fill={ACCENT} stroke="none">
+              <animate attributeName="d" dur="1.6s" repeatCount="indefinite" values={`${FLAG};${FLAG_WAVE};${FLAG}`} />
+            </path>
+          </>
+        )}
 
         <g stroke={INK}>
           <path d="M58 20 L80 132" strokeWidth="3" />

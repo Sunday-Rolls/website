@@ -1,0 +1,64 @@
+{
+  "_docs": {
+    "page": "Gift guide at /golf-gifts. `sections[].products` lists product handles from product-catalog.json to show as a grid. Paragraphs may link with [label](/path). scripts/emit-spa-shells.mjs reads this file to write the page's HTML and sitemap entry."
+  },
+  "meta": {
+    "title": "Golf Gifts for Men & Dad, All Under $100 | Sunday Rolls Golf",
+    "description": "Unique golf gifts under $100: embroidered putter covers ($80), waffle golf towels ($30) and the SR Tee ($30). Golf stocking stuffers and gifts for dad."
+  },
+  "header": {
+    "title": "Golf Gifts for Men and Dads, All Under $100",
+    "subtitle": "Unique golf gifts they'll use every round: embroidered putter covers, waffle golf towels and stocking stuffers from Sunday Rolls Golf."
+  },
+  "intro": [
+    "Shopping for a golfer is hard. They already have the clubs, and they're picky about them. A putter cover is one of the best golf gifts for men who play: they see it every time they open the bag and use it every round, but rarely buy one for themselves. Everything we make is under $100, and orders over $100 ship free."
+  ],
+  "sections": [
+    {
+      "id": "putter-covers",
+      "heading": "Embroidered putter covers — $80",
+      "paragraphs": [
+        "Our covers are made for specific putters, so take a quick look in their bag first. For a L.A.B. DF3 or DF3i, or another center-shafted mallet, choose a [DF3 headcover](/putter-covers/lab-df3). For a TaylorMade Spider or a similar heel-shafted mallet, choose a [mallet putter cover](/putter-covers/spider-mallet). For a L.A.B. Oz.1 or Mezz.1, choose an [Oz & Mezz putter cover](/putter-covers/lab-oz-mezz).",
+        "Every cover has original embroidered artwork, a magnetic closure and a soft velvet lining. Not sure which putter they use? Email hello@sundayrollsgolf.com and we'll help you work it out."
+      ],
+      "products": ["retro-roller-grey", "the-birdie-machine", "mallet-sunday-stripes", "coin-collector"]
+    },
+    {
+      "id": "stocking-stuffers",
+      "heading": "Golf stocking stuffers — $30",
+      "paragraphs": [
+        "A [waffle golf towel](/shop?category=towels) is the golf stocking stuffer that actually gets used. Each one has a ribbed waffle face that pulls dew and dirt off the ball and clubs, and an embroidered SR monogram on the cuff. Pick a [black golf towel](/products/golf-towel-solid-black), a solid blue or one of five striped colors.",
+        "For the golfer who'd rather wear it, [the SR Tee](/products/sr-tee-black) is a black Comfort Colors tee with our cream script monogram, in L and XL, also $30."
+      ],
+      "products": ["golf-towel-solid-black", "golf-towel-green-stripe", "golf-towel-red-blue-stripe", "sr-tee-black"]
+    },
+    {
+      "id": "for-dad",
+      "heading": "Golf gifts for dad",
+      "paragraphs": [
+        "For his birthday, Father's Day or the holidays, pair a putter cover with a towel. Together they come to $110, and orders over $100 ship free, so it's a complete gift with no shipping charge at checkout. Matching sets work well: [Sunday Stripes](/products/sunday-stripes) with the [Blue Stripe towel](/products/golf-towel-blue-stripe), or [Morning Dew](/products/morning-dew) with the [Green Stripe towel](/products/golf-towel-green-stripe)."
+      ]
+    },
+    {
+      "id": "under-100",
+      "heading": "Every golf gift under $100",
+      "paragraphs": [
+        "Embroidered putter covers are $80. Waffle golf towels are $30. The SR Tee is $30. A cover and a towel together come to $110 and ship free. [Shop everything](/shop)."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "question": "What if the cover doesn't fit their putter?",
+      "answer": "It can be returned within 30 days of being received for a full refund of the purchase price; return shipping is paid by the sender. DF3 covers fit center-shafted L.A.B. DF3 and DF3i putters, mallet covers fit heel-shafted putters like the TaylorMade Spider, and Oz & Mezz covers fit the L.A.B. Oz.1 and Mezz.1 (center-shaft models)."
+    },
+    {
+      "question": "How do I tell which putter cover they need?",
+      "answer": "Look at where the shaft meets the putter head. In the middle means a center-shafted putter like the L.A.B. DF3; at the heel means a heel-shafted mallet like the TaylorMade Spider. If you can't check, a towel is a safe pick, or email hello@sundayrollsgolf.com."
+    },
+    {
+      "question": "Do you offer free shipping?",
+      "answer": "Yes. Orders over $100 ship free."
+    }
+  ]
+}
