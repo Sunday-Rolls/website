@@ -4,7 +4,7 @@ import siteContent from '@/content/site.json'
 
 const promo = { startsAt: '2026-12-11T00:00:00-06:00', endsAt: '2027-01-02T00:00:00-06:00' }
 
-describe('Christmas sale banner window', () => {
+describe('New Year sale banner window', () => {
   it('is off before Friday Dec 11 (Central)', () => {
     expect(isPromoActive(promo, new Date('2026-12-10T23:59:00-06:00'))).toBe(false)
   })

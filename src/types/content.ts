@@ -15,7 +15,7 @@ export interface PromoBannerContent {
   cta: { label: string; href: string }
 }
 
-/** Sitewide holiday look: string lights under the header and a Santa hat on the old man. */
+/** Sitewide holiday look: tee-shot fireworks over the homepage hero, a party hat on the old man and confetti when his putt drops. */
 export interface HolidayThemeContent {
   /** ISO time with offset, e.g. "2026-12-10T00:00:00-06:00". */
   startsAt: string
